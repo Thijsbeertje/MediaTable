@@ -69,8 +69,8 @@ constexpr int ExpandedVinylDiameter = 116;
 constexpr int VinylX = 15;
 constexpr int CompactVinylY = 8;
 constexpr int ExpandedVinylY = 17;
-constexpr qreal PlayerSwitchButtonWidth = 20.0;
-constexpr qreal PlayerSwitchButtonRightMargin = 15.0;
+constexpr qreal PlayerSwitchButtonWidth = 22.0;
+constexpr qreal PlayerSwitchButtonRightMargin = 14.0;
 constexpr qreal PlayerSwitchTextGap = 3.0;
 constexpr int SeekDispatchMilliseconds = 55;
 constexpr int PreviewResetMilliseconds = 1500;
@@ -1652,7 +1652,7 @@ protected:
         // One label transforms from the compact MT / 01 identifier into
         // the active media source. Both strings share one interpolated text box,
         // so they cross-dissolve in place rather than appearing as two labels.
-        const QRectF compactSourceRect(84, 7, 100, 10);
+        const QRectF compactSourceRect(89, 10, 100, 10);
         const QRectF expandedSourceRect(156, 14, 168, 22);
         const QRectF sourceMorphRect(
             compactSourceRect.x()
@@ -1689,8 +1689,8 @@ protected:
         if (sourceMorph > 0.001) {
             painter.save();
             painter.setOpacity(painter.opacity() * sourceMorph);
-            const qreal sourceMarkerX = 78.0 + 72.0 * expansion;
-            const qreal sourceMarkerY = 7.0 + 13.0 * expansion;
+            const qreal sourceMarkerX = 83.0 + 67.0 * expansion;
+            const qreal sourceMarkerY = 10.0 + 10.0 * expansion;
             painter.setPen(QPen(accentColor(), 2.0));
             painter.drawLine(QPointF(sourceMarkerX, sourceMarkerY),
                              QPointF(sourceMarkerX, sourceMarkerY + 9.0));
@@ -1725,10 +1725,10 @@ protected:
         }
 
         // Text follows a continuous path from compact to expanded placement.
-        const qreal textX = 84.0 + 72.0 * expansion;
+        const qreal textX = 89.0 + 67.0 * expansion;
         const qreal textWidth = CardWidth - textX - 18.0;
-        const qreal titleY = 20.0 + 23.0 * expansion;
-        const qreal artistY = 44.0 + 26.0 * expansion;
+        const qreal titleY = 23.0 + 20.0 * expansion;
+        const qreal artistY = 47.0 + 23.0 * expansion;
         QFont titleFont = font();
         titleFont.setFamily(QStringLiteral("sans-serif"));
         titleFont.setPixelSize(qRound(16.0 + 3.0 * expansion));
@@ -2058,14 +2058,14 @@ private:
         painter.save();
         QPainterPath chevron;
         const QPointF center = buttonRect.center();
-        chevron.moveTo(center.x() - 2.5, center.y() - 4.2);
-        chevron.lineTo(center.x() + 1.8, center.y());
-        chevron.lineTo(center.x() - 2.5, center.y() + 4.2);
+        chevron.moveTo(center.x() - 3.2, center.y() - 5.2);
+        chevron.lineTo(center.x() + 2.4, center.y());
+        chevron.lineTo(center.x() - 3.2, center.y() + 5.2);
 
         painter.setBrush(Qt::NoBrush);
         QColor switchColor = identityTextColor();
         switchColor.setAlpha(225);
-        painter.setPen(QPen(switchColor, 1.5,
+        painter.setPen(QPen(switchColor, 1.8,
                             Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         painter.drawPath(chevron);
         painter.restore();
@@ -2750,11 +2750,11 @@ private:
         // column, but the rhombuses themselves remain perfectly stationary.
         constexpr qreal patternOriginX = 84.0;
         constexpr qreal patternOriginY = 8.0;
-        constexpr qreal tileWidth = 28.0;
-        constexpr qreal tileHeight = 21.0;
-        constexpr qreal sideLean = 17.0;
-        constexpr qreal horizontalGap = 6.0;
-        constexpr qreal verticalGap = 6.0;
+        constexpr qreal tileWidth = 22.0;
+        constexpr qreal tileHeight = 17.0;
+        constexpr qreal sideLean = 15.0;
+        constexpr qreal horizontalGap = 5.0;
+        constexpr qreal verticalGap = 5.0;
         const qreal horizontalStep = tileWidth + horizontalGap;
         const qreal verticalStep = tileHeight + verticalGap;
         int row = 0;
