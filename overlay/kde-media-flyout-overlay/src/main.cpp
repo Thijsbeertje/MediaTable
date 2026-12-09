@@ -13,13 +13,6 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusReply>
 #include <QDBusVariant>
-#include <QDialog>
-#include <QTabWidget>
-#include <QVBoxLayout>
-#include <QRadioButton>
-#include <QButtonGroup>
-#include <QLabel>
-#include <QPushButton>
 #include <QEasingCurve>
 #include <QElapsedTimer>
 #include <QEnterEvent>
@@ -465,11 +458,24 @@ public:
         m_visualTheme = savedVisualTheme.compare(QStringLiteral("classic"), Qt::CaseInsensitive) == 0
             ? VisualTheme::Classic : VisualTheme::Nothing;
 
+        const bool accentPresetMigrated = m_settings.value(
+            QStringLiteral("appearance/visualThemeAccentPresetApplied"), false).toBool();
+        const QString defaultAccent = m_visualTheme == VisualTheme::Nothing
+            ? QStringLiteral("red") : QStringLiteral("artwork");
         const QString savedAccent = m_settings.value(
-            QStringLiteral("appearance/accentMode"), QStringLiteral("artwork")).toString();
+            QStringLiteral("appearance/accentMode"), defaultAccent).toString();
         m_accentMode = (savedAccent.compare(QStringLiteral("red"), Qt::CaseInsensitive) == 0
             || savedAccent.compare(QStringLiteral("orange"), Qt::CaseInsensitive) == 0)
             ? AccentMode::Red : AccentMode::Artwork;
+        if (!accentPresetMigrated) {
+            m_accentMode = m_visualTheme == VisualTheme::Nothing
+                ? AccentMode::Red : AccentMode::Artwork;
+            m_settings.setValue(QStringLiteral("appearance/accentMode"),
+                                m_accentMode == AccentMode::Red
+                                    ? QStringLiteral("red") : QStringLiteral("artwork"));
+            m_settings.setValue(QStringLiteral("appearance/visualThemeAccentPresetApplied"), true);
+            m_settings.sync();
+        }
 
         const QString savedTheme = m_settings.value(
             QStringLiteral("appearance/theme"), QStringLiteral("dark")).toString();
@@ -854,12 +860,17 @@ public:
 
     void setVisualTheme(VisualTheme theme)
     {
-        if (m_visualTheme == theme) return;
-        m_visualTheme = theme;
-        m_settings.setValue(QStringLiteral("appearance/visualTheme"),
-                            theme == VisualTheme::Classic ? QStringLiteral("classic")
-                                                          : QStringLiteral("nothing"));
-        m_settings.sync();
+        if (m_visualTheme != theme) {
+            m_visualTheme = theme;
+            m_settings.setValue(QStringLiteral("appearance/visualTheme"),
+                                theme == VisualTheme::Classic ? QStringLiteral("classic")
+                                                              : QStringLiteral("nothing"));
+            m_settings.sync();
+        }
+
+        // Each visual theme has a matching accent preset. The Appearance menu
+        // still allows the user to intentionally override it afterward.
+        setAccentMode(theme == VisualTheme::Nothing ? AccentMode::Red : AccentMode::Artwork);
         update();
     }
 
@@ -978,7 +989,7 @@ public:
     {
         setVisualTheme(VisualTheme::Nothing);
         setArtworkMode(ArtworkMode::Vinyl);
-        setAccentMode(AccentMode::Artwork);
+        setAccentMode(AccentMode::Red);
         setThemeMode(ThemeMode::Dark);
         setBackgroundOpacity(96);
         setCornerRadius(17);
@@ -989,79 +1000,6 @@ public:
     }
 
     void showSettingsMenu(const QPoint &globalPosition)
-    {
-        QDialog dialog(this);
-        dialog.setWindowTitle(QStringLiteral("MediaTable settings"));
-        dialog.setModal(true);
-        dialog.setMinimumWidth(430);
-        dialog.setStyleSheet(QStringLiteral(
-            "QDialog { background: %1; color: %2; }"
-            "QTabWidget::pane { border: 1px solid %3; border-radius: 8px; }"
-            "QTabBar::tab { background: %4; color: %2; padding: 9px 16px; margin-right: 3px; }"
-            "QTabBar::tab:selected { background: %5; border-bottom: 2px solid #D71921; }"
-            "QRadioButton { spacing: 9px; padding: 7px; }"
-            "QPushButton { background: %4; border: 1px solid %3; border-radius: 6px; padding: 8px 12px; }"
-        ).arg(usesLightAppearance() ? "#f7f7f7" : "#111111")
-         .arg(usesLightAppearance() ? "#171717" : "#f4f4f4")
-         .arg(usesLightAppearance() ? "#d0d0d0" : "#3a3a3a")
-         .arg(usesLightAppearance() ? "#eeeeee" : "#202020")
-         .arg(usesLightAppearance() ? "#e2e2e2" : "#303030"));
-
-        auto *root = new QVBoxLayout(&dialog);
-        auto *tabs = new QTabWidget(&dialog);
-        root->addWidget(tabs);
-        auto *themePage = new QWidget(tabs);
-        auto *layout = new QVBoxLayout(themePage);
-        auto *intro = new QLabel(QStringLiteral("Choose the visual identity used by the player card."), themePage);
-        intro->setWordWrap(true);
-        layout->addWidget(intro);
-
-        auto *group = new QButtonGroup(themePage);
-        auto *classic = new QRadioButton(QStringLiteral("Original MediaTable"), themePage);
-        auto *classicInfo = new QLabel(QStringLiteral("The original compact layout and familiar MediaTable styling."), themePage);
-        auto *nothing = new QRadioButton(QStringLiteral("Nothing-inspired"), themePage);
-        auto *nothingInfo = new QLabel(QStringLiteral("Monochrome surfaces, dot-matrix details and restrained Nothing Red accents."), themePage);
-        classicInfo->setWordWrap(true);
-        nothingInfo->setWordWrap(true);
-        classicInfo->setContentsMargins(27, 0, 0, 8);
-        nothingInfo->setContentsMargins(27, 0, 0, 8);
-        group->addButton(classic);
-        group->addButton(nothing);
-        classic->setChecked(m_visualTheme == VisualTheme::Classic);
-        nothing->setChecked(m_visualTheme == VisualTheme::Nothing);
-        layout->addWidget(classic);
-        layout->addWidget(classicInfo);
-        layout->addWidget(nothing);
-        layout->addWidget(nothingInfo);
-        layout->addStretch(1);
-        tabs->addTab(themePage, QStringLiteral("Theme"));
-
-        auto *morePage = new QWidget(tabs);
-        auto *moreLayout = new QVBoxLayout(morePage);
-        auto *moreInfo = new QLabel(QStringLiteral(
-            "Artwork, accent colour, behaviour and desktop options remain available in detailed settings."), morePage);
-        moreInfo->setWordWrap(true);
-        moreLayout->addWidget(moreInfo);
-        auto *moreButton = new QPushButton(QStringLiteral("Open detailed settings…"), morePage);
-        moreLayout->addWidget(moreButton);
-        moreLayout->addStretch(1);
-        tabs->addTab(morePage, QStringLiteral("More"));
-
-        QObject::connect(classic, &QRadioButton::toggled, &dialog, [this](bool checked) {
-            if (checked) setVisualTheme(VisualTheme::Classic);
-        });
-        QObject::connect(nothing, &QRadioButton::toggled, &dialog, [this](bool checked) {
-            if (checked) setVisualTheme(VisualTheme::Nothing);
-        });
-        QObject::connect(moreButton, &QPushButton::clicked, &dialog, [&dialog, this, globalPosition] {
-            dialog.accept();
-            QTimer::singleShot(0, this, [this, globalPosition] { showLegacySettingsMenu(globalPosition); });
-        });
-        dialog.move(globalPosition - QPoint(215, 140));
-        dialog.exec();
-    }
-
-    void showLegacySettingsMenu(const QPoint &globalPosition)
     {
         QMenu menu(this);
         const bool light = usesLightAppearance();
@@ -1099,6 +1037,21 @@ public:
         addArtworkChoice(QStringLiteral("Album"), ArtworkMode::Album);
         addArtworkChoice(QStringLiteral("Nothing"), ArtworkMode::Nothing);
 
+        QMenu *visualThemeMenu = menu.addMenu(QStringLiteral("Theme"));
+        QActionGroup visualThemeGroup(visualThemeMenu);
+        visualThemeGroup.setExclusive(true);
+        const auto addVisualThemeChoice = [&](const QString &label, VisualTheme theme) {
+            QAction *action = visualThemeMenu->addAction(label);
+            action->setCheckable(true);
+            action->setChecked(m_visualTheme == theme);
+            visualThemeGroup.addAction(action);
+            QObject::connect(action, &QAction::triggered, &menu, [this, theme] {
+                setVisualTheme(theme);
+            });
+        };
+        addVisualThemeChoice(QStringLiteral("Nothing-inspired"), VisualTheme::Nothing);
+        addVisualThemeChoice(QStringLiteral("Original MediaTable"), VisualTheme::Classic);
+
         QMenu *appearanceMenu = menu.addMenu(QStringLiteral("Appearance"));
         QMenu *accentMenu = appearanceMenu->addMenu(QStringLiteral("Accent colour"));
         QActionGroup accentGroup(accentMenu);
@@ -1115,7 +1068,7 @@ public:
         addAccentChoice(QStringLiteral("Artwork colours"), AccentMode::Artwork);
         addAccentChoice(QStringLiteral("Nothing Red"), AccentMode::Red);
 
-        QMenu *themeMenu = appearanceMenu->addMenu(QStringLiteral("Light / dark scheme"));
+        QMenu *themeMenu = appearanceMenu->addMenu(QStringLiteral("Colour scheme"));
         QActionGroup themeGroup(themeMenu);
         themeGroup.setExclusive(true);
         const auto addThemeChoice = [&](const QString &label, ThemeMode mode) {
