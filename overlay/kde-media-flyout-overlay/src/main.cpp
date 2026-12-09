@@ -2624,56 +2624,45 @@ private:
         });
     }
 
-    void drawDotMatrixLine(QPainter &painter, const QPointF &start,
-                           const QPointF &end, const QColor &color,
-                           qreal spacing = 3.4, qreal radius = 1.05)
+    void drawDotGlyph(QPainter &painter, const QRectF &rect,
+                      const QStringList &rows, const QColor &color,
+                      qreal spacing = 3.0, qreal radius = 1.05)
     {
-        const QPointF delta = end - start;
-        const qreal length = std::hypot(delta.x(), delta.y());
-        if (length < 0.01) {
-            painter.setPen(Qt::NoPen);
-            painter.setBrush(color);
-            painter.drawEllipse(start, radius, radius);
+        if (rows.isEmpty()) {
             return;
         }
 
-        const int steps = std::max(1, int(std::ceil(length / spacing)));
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(color);
-        for (int i = 0; i <= steps; ++i) {
-            const qreal t = qreal(i) / qreal(steps);
-            painter.drawEllipse(start + delta * t, radius, radius);
+        int columns = 0;
+        for (const QString &row : rows) {
+            columns = std::max(columns, row.size());
         }
-    }
-
-    void drawDotMatrixPolygon(QPainter &painter, const QPolygonF &polygon,
-                              const QColor &color, qreal spacing = 3.6,
-                              qreal radius = 1.05)
-    {
-        // Draw only the perimeter. Filling a tiny triangle with dots made the
-        // controls look like noisy blocks at the player's actual on-screen size.
-        if (polygon.size() < 3) {
+        if (columns == 0) {
             return;
         }
 
-        for (int i = 0; i < polygon.size(); ++i) {
-            const QPointF start = polygon.at(i);
-            const QPointF end = polygon.at((i + 1) % polygon.size());
-            drawDotMatrixLine(painter, start, end, color, spacing, radius);
-        }
-    }
+        // Every symbol is drawn on the same fixed-pitch grid. This gives the
+        // controls a custom pixel-display character while keeping their shapes
+        // clear at the small size used by the floating card.
+        const qreal gridWidth = qreal(columns - 1) * spacing;
+        const qreal gridHeight = qreal(rows.size() - 1) * spacing;
+        const qreal left = rect.center().x() - gridWidth / 2.0;
+        const qreal top = rect.center().y() - gridHeight / 2.0;
 
-    void drawDotMatrixRect(QPainter &painter, const QRectF &rect,
-                           const QColor &color, qreal spacing = 2.6,
-                           qreal radius = 1.2)
-    {
+        painter.save();
         painter.setPen(Qt::NoPen);
         painter.setBrush(color);
-        for (qreal y = rect.top() + 1.3; y <= rect.bottom() - 1.3; y += spacing) {
-            for (qreal x = rect.left() + 1.3; x <= rect.right() - 1.3; x += spacing) {
-                painter.drawEllipse(QPointF(x, y), radius, radius);
+        for (int y = 0; y < rows.size(); ++y) {
+            const QString &row = rows.at(y);
+            for (int x = 0; x < row.size(); ++x) {
+                if (row.at(x) == QLatin1Char('1') || row.at(x) == QLatin1Char('#')) {
+                    painter.drawEllipse(
+                        QPointF(left + qreal(x) * spacing,
+                                top + qreal(y) * spacing),
+                        radius, radius);
+                }
             }
         }
+        painter.restore();
     }
 
     void drawPrevious(QPainter &painter, const QRectF &rect, bool enabled)
@@ -2681,13 +2670,15 @@ private:
         const QColor color = enabled ? enabledControlColor() : disabledControlColor();
         const QPointF c = rect.center();
         if (m_visualTheme == VisualTheme::Nothing) {
-            drawDotMatrixLine(painter, QPointF(c.x() - 10, c.y() - 11),
-                              QPointF(c.x() - 10, c.y() + 11), color, 3.4, 1.05);
-            QPolygonF triangle;
-            triangle << QPointF(c.x() + 11, c.y() - 11)
-                     << QPointF(c.x() - 7, c.y())
-                     << QPointF(c.x() + 11, c.y() + 11);
-            drawDotMatrixPolygon(painter, triangle, color, 3.6, 1.05);
+            drawDotGlyph(painter, rect, {
+                QStringLiteral("1.....1"),
+                QStringLiteral("1....11"),
+                QStringLiteral("1...111"),
+                QStringLiteral("1111111"),
+                QStringLiteral("1...111"),
+                QStringLiteral("1....11"),
+                QStringLiteral("1.....1")
+            }, color, 3.0, 1.05);
             return;
         }
         painter.setPen(QPen(color, 2.2, Qt::SolidLine, Qt::RoundCap));
@@ -2706,13 +2697,15 @@ private:
         const QColor color = enabled ? enabledControlColor() : disabledControlColor();
         const QPointF c = rect.center();
         if (m_visualTheme == VisualTheme::Nothing) {
-            drawDotMatrixLine(painter, QPointF(c.x() + 10, c.y() - 11),
-                              QPointF(c.x() + 10, c.y() + 11), color, 3.4, 1.05);
-            QPolygonF triangle;
-            triangle << QPointF(c.x() - 11, c.y() - 11)
-                     << QPointF(c.x() + 7, c.y())
-                     << QPointF(c.x() - 11, c.y() + 11);
-            drawDotMatrixPolygon(painter, triangle, color, 2.5, 1.25);
+            drawDotGlyph(painter, rect, {
+                QStringLiteral("1.....1"),
+                QStringLiteral("11....1"),
+                QStringLiteral("111...1"),
+                QStringLiteral("1111111"),
+                QStringLiteral("111...1"),
+                QStringLiteral("11....1"),
+                QStringLiteral("1.....1")
+            }, color, 3.0, 1.05);
             return;
         }
         painter.setPen(QPen(color, 2.2, Qt::SolidLine, Qt::RoundCap));
@@ -2732,16 +2725,25 @@ private:
         const QPointF c = rect.center();
         if (m_visualTheme == VisualTheme::Nothing) {
             if (playing) {
-                drawDotMatrixRect(painter, QRectF(c.x() - 8, c.y() - 11, 6, 22), color,
-                                  3.8, 1.05);
-                drawDotMatrixRect(painter, QRectF(c.x() + 2, c.y() - 11, 6, 22), color,
-                                  3.8, 1.05);
+                drawDotGlyph(painter, rect, {
+                    QStringLiteral("11...11"),
+                    QStringLiteral("11...11"),
+                    QStringLiteral("11...11"),
+                    QStringLiteral("11...11"),
+                    QStringLiteral("11...11"),
+                    QStringLiteral("11...11"),
+                    QStringLiteral("11...11")
+                }, color, 3.0, 1.05);
             } else {
-                QPolygonF triangle;
-                triangle << QPointF(c.x() - 9, c.y() - 12)
-                         << QPointF(c.x() + 12, c.y())
-                         << QPointF(c.x() - 9, c.y() + 12);
-                drawDotMatrixPolygon(painter, triangle, color, 2.5, 1.25);
+                drawDotGlyph(painter, rect, {
+                    QStringLiteral("1......"),
+                    QStringLiteral("11....."),
+                    QStringLiteral("111...."),
+                    QStringLiteral("1111..."),
+                    QStringLiteral("111...."),
+                    QStringLiteral("11....."),
+                    QStringLiteral("1......")
+                }, color, 3.0, 1.05);
             }
             return;
         }
