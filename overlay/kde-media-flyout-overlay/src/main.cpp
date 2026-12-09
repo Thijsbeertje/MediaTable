@@ -2775,9 +2775,9 @@ private:
             return;
         }
 
-        // Restrict the texture to the dark information panel. The artwork
-        // column on the left carries the accent glow, so it intentionally
-        // remains clean and unpatterned.
+        // Keep the information panel textured at all times. In the artwork
+        // column, a second clipped pass reveals this same grid as the ambient
+        // glow fades, leaving the vinyl or album image itself unobstructed.
         const double expansion = expansionProgress();
         const qreal panelLeft = m_artworkMode == ArtworkMode::Nothing
             ? 8.0 : 84.0 + 72.0 * expansion;
