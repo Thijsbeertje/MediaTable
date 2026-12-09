@@ -2725,32 +2725,55 @@ private:
         painter.setClipRect(patternRect, Qt::IntersectClip);
         painter.setBrush(Qt::NoBrush);
 
-        // A very fine, low-contrast hex repeat adds a little surface texture
-        // without competing with the track title or player controls.
+        // A tessellated triangle grid gives the dark panel a little more
+        // character. Lines stay restrained, with occasional facets filled
+        // just enough to catch the eye without competing with the typography.
         const QColor patternColor = usesLightAppearance()
-            ? QColor(0, 0, 0, 7)
-            : QColor(255, 255, 255, 8);
-        painter.setPen(QPen(patternColor, 0.65, Qt::SolidLine,
+            ? QColor(0, 0, 0, 13)
+            : QColor(255, 255, 255, 21);
+        const QColor facetColor = usesLightAppearance()
+            ? QColor(0, 0, 0, 5)
+            : QColor(255, 255, 255, 9);
+        painter.setPen(QPen(patternColor, 0.8, Qt::SolidLine,
                             Qt::RoundCap, Qt::RoundJoin));
 
-        constexpr qreal horizontalPitch = 28.0;
-        constexpr qreal verticalPitch = 24.0;
-        constexpr qreal halfWidth = 4.2;
-        constexpr qreal halfHeight = 3.6;
+        constexpr qreal horizontalPitch = 24.0;
+        constexpr qreal verticalPitch = 20.8;
         int row = 0;
-        for (qreal y = patternRect.top() + 10.0;
-             y < patternRect.bottom() - halfHeight; y += verticalPitch, ++row) {
+        for (qreal y = patternRect.top() + 7.0;
+             y < patternRect.bottom() - verticalPitch; y += verticalPitch, ++row) {
             const qreal rowOffset = (row % 2 == 0) ? 0.0 : horizontalPitch / 2.0;
-            for (qreal x = patternRect.left() + 10.0 + rowOffset;
-                 x < patternRect.right() - halfWidth; x += horizontalPitch) {
-                QPolygonF hexagon;
-                hexagon << QPointF(x - halfWidth, y)
-                        << QPointF(x - halfWidth / 2.0, y - halfHeight)
-                        << QPointF(x + halfWidth / 2.0, y - halfHeight)
-                        << QPointF(x + halfWidth, y)
-                        << QPointF(x + halfWidth / 2.0, y + halfHeight)
-                        << QPointF(x - halfWidth / 2.0, y + halfHeight);
-                painter.drawPolygon(hexagon);
+            const qreal nextRowOffset = (row % 2 == 0)
+                ? horizontalPitch / 2.0 : 0.0;
+
+            for (qreal x = patternRect.left() - horizontalPitch + rowOffset;
+                 x < patternRect.right() + horizontalPitch; x += horizontalPitch) {
+                // Horizontal edge of the triangular lattice.
+                painter.drawLine(QPointF(x, y),
+                                 QPointF(x + horizontalPitch, y));
+
+                // Two diagonal edges connect this row to the staggered next row.
+                painter.drawLine(QPointF(x, y),
+                                 QPointF(x - horizontalPitch / 2.0, y + verticalPitch));
+                painter.drawLine(QPointF(x, y),
+                                 QPointF(x + horizontalPitch / 2.0, y + verticalPitch));
+
+                // Fill every sixth upward-facing facet with an almost
+                // imperceptible tint to create a little depth in the repeat.
+                const int column = qRound(
+                    (x - patternRect.left() - rowOffset) / horizontalPitch);
+                if (((column + row * 2) % 6) == 0) {
+                    QPolygonF facet;
+                    facet << QPointF(x, y)
+                          << QPointF(x + horizontalPitch, y)
+                          << QPointF(x + horizontalPitch / 2.0, y + verticalPitch);
+                    painter.setPen(Qt::NoPen);
+                    painter.setBrush(facetColor);
+                    painter.drawPolygon(facet);
+                    painter.setBrush(Qt::NoBrush);
+                    painter.setPen(QPen(patternColor, 0.8, Qt::SolidLine,
+                                        Qt::RoundCap, Qt::RoundJoin));
+                }
             }
         }
         painter.restore();
