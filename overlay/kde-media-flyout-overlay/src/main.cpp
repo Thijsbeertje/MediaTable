@@ -2635,8 +2635,8 @@ private:
         }
 
         QPointF devicePosition = toDevice.map(position);
-        devicePosition.setX(std::floor(devicePosition.x()) + 0.5);
-        devicePosition.setY(std::floor(devicePosition.y()) + 0.5);
+        devicePosition.setX(std::round(devicePosition.x() - 0.5) + 0.5);
+        devicePosition.setY(std::round(devicePosition.y() - 0.5) + 0.5);
         return toLogical.map(devicePosition);
     }
 
@@ -2754,13 +2754,13 @@ private:
                 }, color, 3.0, 1.0);
             } else {
                 drawDotGlyph(painter, rect, {
-                    QStringLiteral("1........"),
-                    QStringLiteral("111......"),
-                    QStringLiteral("11111...."),
-                    QStringLiteral("1111111.."),
-                    QStringLiteral("11111...."),
-                    QStringLiteral("111......"),
-                    QStringLiteral("1........")
+                    QStringLiteral("........1"),
+                    QStringLiteral("......111"),
+                    QStringLiteral("....11111"),
+                    QStringLiteral("..1111111"),
+                    QStringLiteral("....11111"),
+                    QStringLiteral("......111"),
+                    QStringLiteral("........1")
                 }, color, 3.0, 1.0);
             }
             return;
