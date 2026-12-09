@@ -97,11 +97,13 @@ git pull origin main
 
 If you installed from a source archive instead, download and extract the updated archive, then run `./update.sh` from that project directory.
 
-The update script rebuilds the application and updates the KWin helper. Keep the project directory in a stable location if your Autostart entry points to its `run.sh`.
+The update script rebuilds the application and updates the KWin helper. The KDE autostart entry points to the top-level `run.sh`, so keep the project directory in a stable location.
 
 ## Autostart
 
-In **System Settings → Session → Autostart**, add the top-level `run.sh` as a login script. The overlay becomes useful once an MPRIS player publishes media information.
+The installer automatically creates a KDE autostart entry. MediaTable launches after you log into Plasma, without opening a terminal window. The overlay becomes useful once an MPRIS player publishes media information.
+
+To manage or disable automatic startup, open **System Settings → Session → Autostart** and toggle MediaTable. The uninstaller removes the autostart entry.
 
 ## Uninstall
 
