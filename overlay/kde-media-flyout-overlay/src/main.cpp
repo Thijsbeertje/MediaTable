@@ -1450,7 +1450,7 @@ protected:
         painter.drawPath(cardPath);
         painter.save();
         painter.setOpacity(m_contentOpacity);
-        drawArtworkLighting(painter, cardPath, cardRect);
+        drawArtworkLighting(painter, cardPath, cardRect);\n        drawIndustrialDetails(painter, cardRect);
 
         // Artwork is user-selectable. Vinyl remains the default and keeps its
         // interactive scrub behaviour; Album shows a static cover; Nothing
@@ -1489,7 +1489,7 @@ protected:
                                 2.2, 2.2);
             painter.setPen(identityTextColor());
             painter.setBrush(Qt::NoBrush);
-            painter.drawText(identityRect, Qt::AlignVCenter | Qt::AlignLeft, identity);
+            drawDotMatrixText(painter, identity, identityRect, identityFont, identityTextColor());
             if (m_hasMultiplePlayers) {
                 drawPlayerSwitchButton(painter);
             }
@@ -1982,6 +1982,89 @@ private:
         if (m_seekCallback) {
             m_seekCallback(offset);
         }
+    }
+
+    void drawDotMatrixText(QPainter &painter, const QString &text,
+                           const QRectF &targetRect, const QFont &font,
+                           const QColor &color)
+    {
+        if (text.isEmpty() || targetRect.isEmpty()) {
+            return;
+        }
+
+        const QSize maskSize(std::max(1, qCeil(targetRect.width())),
+                             std::max(1, qCeil(targetRect.height())));
+        QImage mask(maskSize, QImage::Format_Grayscale8);
+        mask.fill(0);
+        {
+            QPainter maskPainter(&mask);
+            maskPainter.setRenderHint(QPainter::TextAntialiasing, true);
+            maskPainter.setPen(Qt::white);
+            maskPainter.setFont(font);
+            maskPainter.drawText(QRect(QPoint(0, 0), maskSize),
+                                 Qt::AlignVCenter | Qt::AlignLeft, text);
+        }
+
+        painter.save();
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(color);
+        constexpr int pitch = 3;
+        constexpr int radius = 0;
+        for (int y = 1; y < mask.height() - 1; y += pitch) {
+            const uchar *row = mask.constScanLine(y);
+            for (int x = 1; x < mask.width() - 1; x += pitch) {
+                if (row[x] > 72) {
+                    painter.drawEllipse(QPointF(targetRect.left() + x,
+                                                targetRect.top() + y),
+                                        radius + 0.85, radius + 0.85);
+                }
+            }
+        }
+        painter.restore();
+    }
+
+    void drawIndustrialDetails(QPainter &painter, const QRectF &cardRect)
+    {
+        painter.save();
+        QColor hairline = usesLightAppearance() ? QColor(20, 20, 20, 28)
+                                                  : QColor(255, 255, 255, 30);
+        painter.setPen(QPen(hairline, 0.65));
+        const double expansion = expansionProgress();
+        const double dividerX = m_artworkMode == ArtworkMode::Nothing
+            ? 0.0 : 80.0 + (141.0 - 80.0) * expansion;
+        if (dividerX > 0.0) {
+            painter.drawLine(QPointF(dividerX, 15), QPointF(dividerX, cardRect.height() - 15));
+        }
+
+        // Small registration marks and a restrained red index bar give the
+        // card a precise, instrument-panel feel without competing with artwork.
+        const qreal inset = 10.0;
+        const qreal mark = 5.0;
+        painter.drawLine(QPointF(inset, inset), QPointF(inset + mark, inset));
+        painter.drawLine(QPointF(inset, inset), QPointF(inset, inset + mark));
+        painter.drawLine(QPointF(cardRect.right() - inset - mark, inset),
+                         QPointF(cardRect.right() - inset, inset));
+        painter.drawLine(QPointF(cardRect.right() - inset, inset),
+                         QPointF(cardRect.right() - inset, inset + mark));
+
+        QColor indexColor = accentColor();
+        indexColor.setAlpha(220);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(indexColor);
+        painter.drawRoundedRect(QRectF(cardRect.right() - 8.0, 27.0, 2.0, 18.0), 1.0, 1.0);
+
+        QFont micro = font();
+        micro.setFamily(QStringLiteral("monospace"));
+        micro.setPixelSize(7);
+        micro.setLetterSpacing(QFont::AbsoluteSpacing, 0.8);
+        QColor microColor = identityTextColor();
+        microColor.setAlpha(150);
+        painter.setFont(micro);
+        painter.setPen(microColor);
+        painter.drawText(QRectF(cardRect.right() - 55.0, cardRect.bottom() - 15.0,
+                                39.0, 8.0),
+                         Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("MT / 01"));
+        painter.restore();
     }
 
     void drawAlbumArtwork(QPainter &painter)
