@@ -2687,18 +2687,6 @@ private:
     {
         const QColor color = enabled ? enabledControlColor() : disabledControlColor();
         const QPointF c = rect.center();
-        if (m_visualTheme == VisualTheme::Nothing) {
-            drawDotGlyph(painter, rect, {
-                QStringLiteral("1.......1"),
-                QStringLiteral("1.....111"),
-                QStringLiteral("1...11111"),
-                QStringLiteral("1.1111111"),
-                QStringLiteral("1...11111"),
-                QStringLiteral("1.....111"),
-                QStringLiteral("1.......1")
-            }, color, 3.0, 1.0);
-            return;
-        }
         painter.setPen(QPen(color, 2.2, Qt::SolidLine, Qt::RoundCap));
         painter.drawLine(QPointF(c.x() - 8, c.y() - 8), QPointF(c.x() - 8, c.y() + 8));
         painter.setPen(Qt::NoPen);
@@ -2714,18 +2702,6 @@ private:
     {
         const QColor color = enabled ? enabledControlColor() : disabledControlColor();
         const QPointF c = rect.center();
-        if (m_visualTheme == VisualTheme::Nothing) {
-            drawDotGlyph(painter, rect, {
-                QStringLiteral("1.......1"),
-                QStringLiteral("111.....1"),
-                QStringLiteral("11111...1"),
-                QStringLiteral("1111111.1"),
-                QStringLiteral("11111...1"),
-                QStringLiteral("111.....1"),
-                QStringLiteral("1.......1")
-            }, color, 3.0, 1.0);
-            return;
-        }
         painter.setPen(QPen(color, 2.2, Qt::SolidLine, Qt::RoundCap));
         painter.drawLine(QPointF(c.x() + 8, c.y() - 8), QPointF(c.x() + 8, c.y() + 8));
         painter.setPen(Qt::NoPen);
@@ -2741,30 +2717,6 @@ private:
     {
         const QColor color = enabled ? enabledControlColor() : disabledControlColor();
         const QPointF c = rect.center();
-        if (m_visualTheme == VisualTheme::Nothing) {
-            if (playing) {
-                drawDotGlyph(painter, rect, {
-                    QStringLiteral("11.....11"),
-                    QStringLiteral("11.....11"),
-                    QStringLiteral("11.....11"),
-                    QStringLiteral("11.....11"),
-                    QStringLiteral("11.....11"),
-                    QStringLiteral("11.....11"),
-                    QStringLiteral("11.....11")
-                }, color, 3.0, 1.0);
-            } else {
-                drawDotGlyph(painter, rect, {
-                    QStringLiteral("........1"),
-                    QStringLiteral("......111"),
-                    QStringLiteral("....11111"),
-                    QStringLiteral("..1111111"),
-                    QStringLiteral("....11111"),
-                    QStringLiteral("......111"),
-                    QStringLiteral("........1")
-                }, color, 3.0, 1.0);
-            }
-            return;
-        }
         painter.setPen(Qt::NoPen);
         painter.setBrush(color);
         if (playing) {
