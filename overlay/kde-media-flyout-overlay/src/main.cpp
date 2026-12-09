@@ -2100,12 +2100,24 @@ private:
             return {};
         }
 
-        // Keep the switch chevron anchored to the card's right edge. Its
-        // position is independent of the source name length, and the identity
-        // text rectangle above reserves space so the two never overlap.
+        // Keep the switch chevron anchored to the card's right edge, but
+        // align its centre with the red source marker in the Nothing theme.
+        // Derive the marker position from the same layout interpolation used
+        // by the painter so the drawn chevron and its hitbox stay together.
+        qreal buttonTop = 16.0;
+        if (m_visualTheme == VisualTheme::Nothing) {
+            const double expansion = expansionProgress();
+            const bool hasArtworkColumn = m_artworkMode != ArtworkMode::Nothing;
+            const qreal sourceMarkerY = hasArtworkColumn
+                ? 10.0 + 10.0 * expansion : 10.0 + 4.0 * expansion;
+            constexpr qreal sourceMarkerHeight = 9.0;
+            constexpr qreal switchButtonHeight = 22.0;
+            buttonTop = sourceMarkerY
+                + (sourceMarkerHeight - switchButtonHeight) / 2.0;
+        }
         return QRectF(CardWidth - PlayerSwitchButtonRightMargin
                           - PlayerSwitchButtonWidth,
-                      16.0, PlayerSwitchButtonWidth, 22.0);
+                      buttonTop, PlayerSwitchButtonWidth, 22.0);
     }
 
     void drawPlayerSwitchButton(QPainter &painter)
