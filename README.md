@@ -27,8 +27,9 @@ The interface uses a restrained Nothing-inspired monochrome palette, near-black 
 Right-click the player to open its settings menu. Preferences are saved and restored across restarts.
 
 - **Artwork mode:** Choose **Vinyl** (default) for the animated, interactive record; **Album** for a static square cover; or **Nothing** to hide the artwork and give track information more room.
-- **Accent colour:** Choose **Artwork colours** (default), which adapts the player accents to the current cover, or **Nothing Red** for the signature red (`#D71921`) across the vinyl progress ring, timeline, status indicator, and ambient lighting.
-- **Visual theme:** Choose **Nothing-inspired** for the monochrome dot-matrix design or **Original MediaTable** to restore the classic player layout and palette. Select this from the **Theme** submenu in the existing settings popup menu.\n- **Light / dark scheme:** Use **Match system**, **Dark**, or **Light** for either visual theme.
+- **Accent colour:** Choose **Artwork colours**, which adapts accents to the current cover, or **Nothing Red** (`#D71921`). Nothing Red is the default in the Nothing-inspired visual theme; Artwork colours is the default in Original MediaTable.
+- **Visual theme:** Choose **Nothing-inspired** for the monochrome dot-matrix design or **Original MediaTable** to restore the classic player layout and palette. Select this from the **Theme** submenu in the existing settings popup menu.
+- **Colour scheme:** Use **Match system**, **Dark**, or **Light** for either visual theme.
 - **Background opacity:** Choose 85%, 92%, 96% (default), or 100%.
 - **Corner radius:** Choose 12, 17 (default), 22, or 26 px.
 - **Hover expansion:** Enable or disable automatic expansion when the pointer enters the player.
