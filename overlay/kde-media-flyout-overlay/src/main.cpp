@@ -2730,7 +2730,7 @@ private:
         // This makes a calmer technical texture than the previous triangle mesh.
         const QColor patternColor = usesLightAppearance()
             ? QColor(0, 0, 0, 13)
-            : QColor(255, 255, 255, 20);
+            : QColor(255, 255, 255, 22);
         const QColor facetColor = usesLightAppearance()
             ? QColor(0, 0, 0, 6)
             : QColor(255, 255, 255, 10);
@@ -2738,18 +2738,23 @@ private:
                             Qt::RoundCap, Qt::RoundJoin));
         painter.setBrush(Qt::NoBrush);
 
-        constexpr qreal tileWidth = 32.0;
-        constexpr qreal tileHeight = 23.0;
-        constexpr qreal sideLean = 8.0;
+        // Keep the pattern grid anchored to the card rather than to
+        // patternRect. The clip boundary moves with the expanding content
+        // column, but the rhombuses themselves remain perfectly stationary.
+        constexpr qreal patternOriginX = 84.0;
+        constexpr qreal patternOriginY = 8.0;
+        constexpr qreal tileWidth = 58.0;
+        constexpr qreal tileHeight = 39.0;
+        constexpr qreal sideLean = 34.0;
         int row = 0;
-        for (qreal y = patternRect.top() - tileHeight;
-             y < patternRect.bottom(); y += tileHeight, ++row) {
-            // Each new row offsets by the same amount as the slanted side,
-            // so neighbouring rhombuses meet cleanly without gaps.
+        for (qreal y = patternOriginY - tileHeight;
+             y < height(); y += tileHeight, ++row) {
+            // Each row shifts horizontally by the side lean, creating the
+            // staggered, continuous parallelogram repeat from the reference.
             const qreal rowOffset = qreal(row) * sideLean;
             int column = 0;
-            for (qreal x = patternRect.left() - tileWidth - sideLean + rowOffset;
-                 x < patternRect.right() + tileWidth; x += tileWidth, ++column) {
+            for (qreal x = patternOriginX - tileWidth - sideLean + rowOffset;
+                 x < CardWidth + tileWidth; x += tileWidth, ++column) {
                 QPolygonF rhombus;
                 rhombus << QPointF(x, y)
                         << QPointF(x + tileWidth, y)
