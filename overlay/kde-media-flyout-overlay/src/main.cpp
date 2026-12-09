@@ -1620,7 +1620,7 @@ protected:
             painter.setPen(QPen(accentColor(), 2.0));
             painter.drawLine(QPointF(150, 20), QPointF(150, 29));
             painter.setPen(microColor);
-            painter.drawText(QRectF(18, 2, 80, 10), Qt::AlignLeft | Qt::AlignVCenter,
+            painter.drawText(QRectF(18, 5, 80, 10), Qt::AlignLeft | Qt::AlignVCenter,
                              QStringLiteral("MT / 001"));
         } else {
             painter.drawText(QRectF(84, 7, 100, 10), Qt::AlignLeft | Qt::AlignVCenter,
@@ -1707,9 +1707,14 @@ protected:
 
         painter.setPen(QPen(accentColor(), 2.0));
         painter.drawLine(QPointF(CardWidth - 9, 17), QPointF(CardWidth - 9, 31));
-        painter.setPen(QPen(mutedTextColor(), 0.7));
-        painter.drawLine(QPointF(18, 34), QPointF(26, 34));
-        painter.drawLine(QPointF(18, 34), QPointF(18, 42));
+        // The small registration corner is only useful in the artwork-free
+        // layout. With vinyl or cover art, the enlarged artwork occupies this
+        // corner and the marker would sit awkwardly on top of it.
+        if (m_artworkMode == ArtworkMode::Nothing) {
+            painter.setPen(QPen(mutedTextColor(), 0.7));
+            painter.drawLine(QPointF(18, 34), QPointF(26, 34));
+            painter.drawLine(QPointF(18, 34), QPointF(18, 42));
+        }
         painter.restore();
     }
 
