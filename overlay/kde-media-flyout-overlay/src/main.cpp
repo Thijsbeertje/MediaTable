@@ -1619,9 +1619,15 @@ protected:
             }
             painter.setPen(QPen(accentColor(), 2.0));
             painter.drawLine(QPointF(150, 20), QPointF(150, 29));
+            painter.save();
+            // The compact card keeps its MEDIA / 001 label. The expanded
+            // identifier is a temporary detail that gently disappears as the
+            // card opens, leaving the vinyl and source label as the focus.
+            painter.setOpacity(painter.opacity() * (1.0 - expansionProgress()));
             painter.setPen(microColor);
             painter.drawText(QRectF(18, 5, 80, 10), Qt::AlignLeft | Qt::AlignVCenter,
                              QStringLiteral("MT / 001"));
+            painter.restore();
         } else {
             painter.drawText(QRectF(84, 7, 100, 10), Qt::AlignLeft | Qt::AlignVCenter,
                              QStringLiteral("MEDIA / 001"));
@@ -1707,14 +1713,11 @@ protected:
 
         painter.setPen(QPen(accentColor(), 2.0));
         painter.drawLine(QPointF(CardWidth - 9, 17), QPointF(CardWidth - 9, 31));
-        // The small registration corner is only useful in the artwork-free
-        // layout. With vinyl or cover art, the enlarged artwork occupies this
-        // corner and the marker would sit awkwardly on top of it.
-        if (m_artworkMode == ArtworkMode::Nothing) {
-            painter.setPen(QPen(mutedTextColor(), 0.7));
-            painter.drawLine(QPointF(18, 34), QPointF(26, 34));
-            painter.drawLine(QPointF(18, 34), QPointF(18, 42));
-        }
+        // Small L-shaped registration accent at the upper-left edge of
+        // the artwork. Keep it across artwork modes as a recurring detail.
+        painter.setPen(QPen(mutedTextColor(), 0.7));
+        painter.drawLine(QPointF(18, 34), QPointF(26, 34));
+        painter.drawLine(QPointF(18, 34), QPointF(18, 42));
         painter.restore();
     }
 
