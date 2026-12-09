@@ -764,7 +764,7 @@ public:
 
     QColor accentColor() const
     {
-        return m_accentMode == AccentMode::Orange ? QColor(255, 105, 0) : m_artworkAccent;
+        return m_accentMode == AccentMode::Orange ? QColor(215, 25, 33) : m_artworkAccent;
     }
 
     QColor cardBackgroundColor() const
@@ -828,7 +828,7 @@ public:
                 ? QColor(112, 125, 153) : sampleArtworkAccent(m_artwork);
             m_artworkAccent = target;
         } else {
-            m_artworkAccent = QColor(255, 105, 0);
+            m_artworkAccent = QColor(215, 25, 33);
         }
         m_settings.setValue(QStringLiteral("appearance/accentMode"),
                             m_accentMode == AccentMode::Orange
@@ -991,7 +991,7 @@ public:
             });
         };
         addAccentChoice(QStringLiteral("Artwork colours"), AccentMode::Artwork);
-        addAccentChoice(QStringLiteral("Nothing Orange"), AccentMode::Orange);
+        addAccentChoice(QStringLiteral("Nothing Red"), AccentMode::Orange);
 
         QMenu *themeMenu = appearanceMenu->addMenu(QStringLiteral("Theme"));
         QActionGroup themeGroup(themeMenu);
