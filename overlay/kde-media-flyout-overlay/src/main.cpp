@@ -1656,10 +1656,10 @@ protected:
         drawArtworkLighting(painter, cardPath, cardRect);
 
         const double expansion = expansionProgress();
+        const bool hasArtworkColumn = m_artworkMode != ArtworkMode::Nothing;
 
-        // The expanded artwork column and divider fade in continuously rather
-        // than appearing on the first frame above compact height.
-        if (expansion > 0.001) {
+        // The artwork divider exists only while an artwork column is present.
+        if (hasArtworkColumn && expansion > 0.001) {
             painter.save();
             painter.setOpacity(painter.opacity() * expansion);
             painter.setPen(QPen(usesLightAppearance() ? QColor(0, 0, 0, 48)
@@ -1680,8 +1680,13 @@ protected:
         // One label transforms from the compact MT / 01 identifier into
         // the active media source. Both strings share one interpolated text box,
         // so they cross-dissolve in place rather than appearing as two labels.
-        const QRectF compactSourceRect(89, 10, 100, 10);
-        const QRectF expandedSourceRect(156, 14, 168, 22);
+        const QRectF identityBounds = playerIdentityTextRect();
+        const QRectF compactSourceRect = hasArtworkColumn
+            ? QRectF(89, 10, 100, 10)
+            : QRectF(18, 10, identityBounds.width(), 10);
+        const QRectF expandedSourceRect = hasArtworkColumn
+            ? QRectF(156, 14, 168, 22)
+            : QRectF(18, 14, identityBounds.width(), 22);
         const QRectF sourceMorphRect(
             compactSourceRect.x()
                 + (expandedSourceRect.x() - compactSourceRect.x()) * expansion,
@@ -1717,8 +1722,10 @@ protected:
         if (sourceMorph > 0.001) {
             painter.save();
             painter.setOpacity(painter.opacity() * sourceMorph);
-            const qreal sourceMarkerX = 83.0 + 67.0 * expansion;
-            const qreal sourceMarkerY = 10.0 + 10.0 * expansion;
+            const qreal sourceMarkerX = hasArtworkColumn
+                ? 83.0 + 67.0 * expansion : 10.0;
+            const qreal sourceMarkerY = hasArtworkColumn
+                ? 10.0 + 10.0 * expansion : 10.0 + 4.0 * expansion;
             painter.setPen(QPen(accentColor(), 2.0));
             painter.drawLine(QPointF(sourceMarkerX, sourceMarkerY),
                              QPointF(sourceMarkerX, sourceMarkerY + 9.0));
@@ -1740,23 +1747,15 @@ protected:
             drawVinyl(painter);
         } else if (m_artworkMode == ArtworkMode::Album) {
             drawAlbumArtwork(painter);
-        } else if (expansion > 0.001) {
-            painter.save();
-            painter.setOpacity(painter.opacity() * expansion);
-            QFont markFont = font();
-            markFont.setFamily(QStringLiteral("sans-serif"));
-            markFont.setPixelSize(42);
-            markFont.setWeight(QFont::Black);
-            drawDotMatrixText(painter, QStringLiteral("MT"),
-                              QRectF(22, 43, 82, 54), markFont, accentColor());
-            painter.restore();
         }
 
         // Text follows a continuous path from compact to expanded placement.
-        const qreal textX = 89.0 + 67.0 * expansion;
-        const qreal textWidth = CardWidth - textX - 18.0;
-        const qreal titleY = 23.0 + 20.0 * expansion;
-        const qreal artistY = 47.0 + 23.0 * expansion;
+        const qreal textX = hasArtworkColumn ? 89.0 + 67.0 * expansion : 18.0;
+        const qreal textWidth = CardWidth - textX - (hasArtworkColumn ? 18.0 : 15.0);
+        const qreal titleY = hasArtworkColumn
+            ? 23.0 + 20.0 * expansion : 17.0 + 26.0 * expansion;
+        const qreal artistY = hasArtworkColumn
+            ? 47.0 + 23.0 * expansion : 43.0 + 32.0 * expansion;
         QFont titleFont = font();
         titleFont.setFamily(QStringLiteral("sans-serif"));
         titleFont.setPixelSize(qRound(16.0 + 3.0 * expansion));
@@ -1784,7 +1783,9 @@ protected:
             painter.setOpacity(painter.opacity() * expansion);
             painter.setPen(QPen(usesLightAppearance() ? QColor(0, 0, 0, 28)
                                                        : QColor(255, 255, 255, 30), 0.7));
-            painter.drawLine(QPointF(156, 94), QPointF(CardWidth - 18, 94));
+            if (hasArtworkColumn) {
+                painter.drawLine(QPointF(156, 94), QPointF(CardWidth - 18, 94));
+            }
             const auto controlRects = mediaControlRects();
             drawPrevious(painter, controlRects[0], m_state.canGoPrevious);
             drawPlayPause(painter, controlRects[1],
@@ -1800,9 +1801,10 @@ protected:
             timeFont.setPixelSize(9);
             painter.setFont(timeFont);
             painter.setPen(mutedTextColor());
-            painter.drawText(QRectF(18, 139, 65, 12), Qt::AlignLeft | Qt::AlignVCenter,
+            const qreal timeLabelY = hasArtworkColumn ? 139.0 : 135.0;
+            painter.drawText(QRectF(15, timeLabelY, 75, 12), Qt::AlignLeft | Qt::AlignVCenter,
                              elapsedText);
-            painter.drawText(QRectF(CardWidth - 83, 139, 65, 12),
+            painter.drawText(QRectF(CardWidth - 90, timeLabelY, 75, 12),
                              Qt::AlignRight | Qt::AlignVCenter, durationText);
 
             const QRectF progressRect(18, 153, CardWidth - 36, 2.5);
@@ -1827,20 +1829,22 @@ protected:
         // The fixed registration corner belongs to the expanded vinyl.
         // Fade it away as the card collapses so it does not float beside the
         // smaller record in the compact preview.
-        constexpr qreal vinylRingOutset = 5.1;
-        const QPointF vinylTopLeft(
-            VinylX - vinylRingOutset,
-            ExpandedVinylY - vinylRingOutset);
-        constexpr qreal registrationCornerLength = 8.0;
-        painter.save();
-        painter.setOpacity(painter.opacity() * expansion);
-        painter.setPen(QPen(mutedTextColor(), 0.7, Qt::SolidLine,
-                            Qt::SquareCap, Qt::MiterJoin));
-        painter.drawLine(vinylTopLeft,
-                         vinylTopLeft + QPointF(registrationCornerLength, 0.0));
-        painter.drawLine(vinylTopLeft,
-                         vinylTopLeft + QPointF(0.0, registrationCornerLength));
-        painter.restore();
+        if (hasArtworkColumn) {
+            constexpr qreal vinylRingOutset = 5.1;
+            const QPointF vinylTopLeft(
+                VinylX - vinylRingOutset,
+                ExpandedVinylY - vinylRingOutset);
+            constexpr qreal registrationCornerLength = 8.0;
+            painter.save();
+            painter.setOpacity(painter.opacity() * expansion);
+            painter.setPen(QPen(mutedTextColor(), 0.7, Qt::SolidLine,
+                                Qt::SquareCap, Qt::MiterJoin));
+            painter.drawLine(vinylTopLeft,
+                             vinylTopLeft + QPointF(registrationCornerLength, 0.0));
+            painter.drawLine(vinylTopLeft,
+                             vinylTopLeft + QPointF(0.0, registrationCornerLength));
+            painter.restore();
+        }
         painter.restore();
     }
 
@@ -2022,7 +2026,8 @@ protected:
 private:
     std::array<QRectF, 3> mediaControlRects() const
     {
-        if (m_visualTheme == VisualTheme::Classic) {
+        if (m_visualTheme == VisualTheme::Classic
+            || m_artworkMode == ArtworkMode::Nothing) {
             const double shift = 56.0 * expansionProgress();
             return {{
                 QRectF(116.0 + shift, 94.0, 42.0, 38.0),
@@ -2041,11 +2046,13 @@ private:
     QRectF playerIdentityTextRect() const
     {
         const double expansion = expansionProgress();
-        const double textX = m_visualTheme == VisualTheme::Classic
+        const bool fullWidthLayout = m_visualTheme == VisualTheme::Classic
+            || m_artworkMode == ArtworkMode::Nothing;
+        const double textX = fullWidthLayout
             ? (m_artworkMode == ArtworkMode::Nothing ? 18.0 : 84.0 + 61.0 * expansion)
             : 156.0;
         const double availableWidth = CardWidth - textX
-            - (m_visualTheme == VisualTheme::Classic ? 15.0 : 18.0);
+            - (fullWidthLayout ? 15.0 : 18.0);
         // Reserve a fixed slot at the far-right edge for the source-switch
         // chevron. The identity label truncates before this slot instead of
         // pushing the button along with the end of the label.
@@ -2747,7 +2754,8 @@ private:
         // column on the left carries the accent glow, so it intentionally
         // remains clean and unpatterned.
         const double expansion = expansionProgress();
-        const qreal panelLeft = 84.0 + 72.0 * expansion;
+        const qreal panelLeft = m_artworkMode == ArtworkMode::Nothing
+            ? 8.0 : 84.0 + 72.0 * expansion;
         const QRectF patternRect(panelLeft, 8.0,
                                  std::max(0.0, CardWidth - panelLeft - 8.0),
                                  std::max(0.0, height() - 16.0));
@@ -2776,7 +2784,8 @@ private:
         // Keep the pattern grid anchored to the card rather than to
         // patternRect. The clip boundary moves with the expanding content
         // column, but the rhombuses themselves remain perfectly stationary.
-        constexpr qreal patternOriginX = 84.0;
+        const qreal patternOriginX = m_artworkMode == ArtworkMode::Nothing
+            ? 8.0 : 84.0;
         constexpr qreal patternOriginY = 8.0;
         constexpr qreal tileWidth = 22.0;
         constexpr qreal tileHeight = 17.0;
