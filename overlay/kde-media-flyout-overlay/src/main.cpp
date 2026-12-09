@@ -1646,27 +1646,56 @@ protected:
         microColor.setAlpha(245);
         painter.setFont(micro);
 
-        // The source identity glides into the expanded header; the short
-        // compact label fades away instead of being replaced abruptly.
-        if (expansion > 0.001) {
+        // One label transforms from the compact MT / 01 identifier into
+        // the active media source. Both strings share one interpolated text box,
+        // so they cross-dissolve in place rather than appearing as two labels.
+        const QRectF compactSourceRect(84, 7, 100, 10);
+        const QRectF expandedSourceRect(156, 14, 168, 22);
+        const QRectF sourceMorphRect(
+            compactSourceRect.x()
+                + (expandedSourceRect.x() - compactSourceRect.x()) * expansion,
+            compactSourceRect.y()
+                + (expandedSourceRect.y() - compactSourceRect.y()) * expansion,
+            compactSourceRect.width()
+                + (expandedSourceRect.width() - compactSourceRect.width()) * expansion,
+            compactSourceRect.height()
+                + (expandedSourceRect.height() - compactSourceRect.height()) * expansion);
+
+        const double morphInput = std::clamp((expansion - 0.10) / 0.72, 0.0, 1.0);
+        const double sourceMorph = morphInput * morphInput * (3.0 - 2.0 * morphInput);
+        const QString sourceIdentity = displayedPlayerIdentity(micro).toUpper();
+
+        painter.save();
+        painter.setPen(microColor);
+        if (sourceMorph < 1.0) {
             painter.save();
-            painter.setOpacity(painter.opacity() * expansion);
-            painter.setPen(microColor);
-            drawDotMatrixText(painter, displayedPlayerIdentity(micro).toUpper(),
-                              QRectF(156, 14, 168, 22), micro, microColor);
-            if (m_hasMultiplePlayers) {
-                drawPlayerSwitchButton(painter);
-            }
-            painter.setPen(QPen(accentColor(), 2.0));
-            painter.drawLine(QPointF(150, 20), QPointF(150, 29));
+            painter.setOpacity(painter.opacity() * (1.0 - sourceMorph));
+            painter.drawText(sourceMorphRect, Qt::AlignLeft | Qt::AlignVCenter,
+                             QStringLiteral("MT / 01"));
+            painter.restore();
+        }
+        if (sourceMorph > 0.0) {
+            painter.save();
+            painter.setOpacity(painter.opacity() * sourceMorph);
+            drawDotMatrixText(painter, sourceIdentity,
+                              sourceMorphRect, micro, microColor);
             painter.restore();
         }
 
-        painter.save();
-        painter.setOpacity(painter.opacity() * compactness);
-        painter.setPen(microColor);
-        painter.drawText(QRectF(84, 7, 100, 10), Qt::AlignLeft | Qt::AlignVCenter,
-                         QStringLiteral("MEDIA / 001"));
+        // The red source marker and player switch follow the transforming label.
+        if (sourceMorph > 0.001) {
+            painter.save();
+            painter.setOpacity(painter.opacity() * sourceMorph);
+            const qreal sourceMarkerX = 78.0 + 72.0 * expansion;
+            const qreal sourceMarkerY = 7.0 + 13.0 * expansion;
+            painter.setPen(QPen(accentColor(), 2.0));
+            painter.drawLine(QPointF(sourceMarkerX, sourceMarkerY),
+                             QPointF(sourceMarkerX, sourceMarkerY + 9.0));
+            if (m_hasMultiplePlayers) {
+                drawPlayerSwitchButton(painter);
+            }
+            painter.restore();
+        }
         painter.restore();
 
         if (m_artworkMode == ArtworkMode::Vinyl) {
