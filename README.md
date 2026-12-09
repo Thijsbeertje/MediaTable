@@ -8,7 +8,11 @@ A floating KDE Plasma media player with an interactive vinyl record, album artwo
 
 <img width="1797" height="875" alt="Polished Liquid Crystal Music Player" src="https://github.com/user-attachments/assets/2c855ee5-b8eb-4c4c-b718-e57720701dbb" />
 
-## Visual design\n\nThe interface uses a restrained Nothing-inspired monochrome palette, crisp neutral borders, compact mono-spaced source labels, and a sparing red status accent. Album artwork and the vinyl remain the visual focus.\n\n## Features
+## Visual design\n\nThe interface uses a restrained Nothing-inspired monochrome palette, crisp neutral borders, compact mono-spaced source labels, and a sparing red status accent. Album artwork and the vinyl remain the visual focus.\n\n## Visual design
+
+The interface uses a restrained Nothing-inspired monochrome palette, near-black surfaces, crisp neutral borders, compact monospaced source labels, and a sparing signature-red status accent (`#D71921`). Album artwork and the vinyl remain the visual focus.
+
+## Features
 
 - **Interactive vinyl playback:** The record rotates in sync with the selected player's position. Drag or scroll over the vinyl to scrub through a track, with the record movement following your input.
 - **Album-art player:** Displays the current track's artwork as part of the floating player, with a dedicated record-style presentation.
@@ -23,7 +27,7 @@ A floating KDE Plasma media player with an interactive vinyl record, album artwo
 Right-click the player to open its settings menu. Preferences are saved and restored across restarts.
 
 - **Artwork mode:** Choose **Vinyl** (default) for the animated, interactive record; **Album** for a static square cover; or **Nothing** to hide the artwork and give track information more room.
-- **Accent colour:** Choose **Artwork colours** (default), which adapts the player accents to the current cover, or **Nothing Red** for a consistent red accent across the vinyl progress ring, timeline, and ambient lighting.
+- **Accent colour:** Choose **Artwork colours** (default), which adapts the player accents to the current cover, or **Nothing Red** for the signature red (`#D71921`) across the vinyl progress ring, timeline, status indicator, and ambient lighting.
 - **Theme:** Use **Match system**, **Dark**, or **Light**.
 - **Background opacity:** Choose 85%, 92%, 96% (default), or 100%.
 - **Corner radius:** Choose 12, 17 (default), 22, or 26 px.
