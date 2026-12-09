@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+AUTOSTART_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+AUTOSTART_FILE="$AUTOSTART_DIR/mediatable.desktop"
+
+# Remove the login entry created by the installer.
+rm -f "$AUTOSTART_FILE"
 CONTAINER="kde-media-flyout-build"
 SCRIPT_ID="thxs-media-flyout-visibility"
 
