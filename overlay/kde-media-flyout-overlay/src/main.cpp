@@ -534,7 +534,7 @@ public:
         m_hoverCollapseTimer.setSingleShot(true);
         m_hoverCollapseTimer.setInterval(HoverCollapseDelayMilliseconds);
         QObject::connect(&m_hoverCollapseTimer, &QTimer::timeout, this, [this] {
-            if (!m_desktopForcedOpen && m_hoverExpansionEnabled) {
+            if (!m_settingsMenuOpen && !m_desktopForcedOpen && m_hoverExpansionEnabled) {
                 animateToHeight(CompactHeight);
             }
         });
@@ -546,7 +546,7 @@ public:
         m_popupAutoHideTimer.setSingleShot(true);
         m_popupAutoHideTimer.setInterval(m_popupAutoHideSeconds * 1000);
         QObject::connect(&m_popupAutoHideTimer, &QTimer::timeout, this, [this] {
-            if (!m_userPopupActive || m_desktopForcedOpen) {
+            if (m_settingsMenuOpen || !m_userPopupActive || m_desktopForcedOpen) {
                 return;
             }
 
@@ -951,6 +951,9 @@ public:
     void startPopupAutoHideTimer()
     {
         m_popupAutoHideTimer.stop();
+        if (m_settingsMenuOpen) {
+            return;
+        }
         if (m_popupAutoHideSeconds > 0) {
             m_popupAutoHideTimer.setInterval(m_popupAutoHideSeconds * 1000);
             m_popupAutoHideTimer.start();
@@ -1190,7 +1193,32 @@ public:
             resetSettings();
         });
 
+        // Opening settings is still active interaction with MediaTable, even
+        // when the menu itself is positioned outside the card. Pause both
+        // dismissal timers for the full nested menu event loop.
+        m_settingsMenuOpen = true;
+        m_hoverCollapseTimer.stop();
+        m_popupAutoHideTimer.stop();
         menu.exec(globalPosition);
+        m_settingsMenuOpen = false;
+
+        // Resume normal hover/auto-hide behaviour only after the menu closes.
+        // If the pointer is back over the card, keep it open and expanded.
+        if (!m_hotCornerOnly && m_userPopupActive && !m_desktopForcedOpen) {
+            const bool pointerOverCard = rect().contains(mapFromGlobal(QCursor::pos()));
+            if (pointerOverCard) {
+                m_hoverCollapseTimer.stop();
+                m_popupAutoHideTimer.stop();
+                if (m_hoverExpansionEnabled) {
+                    animateToHeight(ExpandedHeight);
+                }
+            } else {
+                if (m_hoverExpansionEnabled) {
+                    m_hoverCollapseTimer.start();
+                }
+                startPopupAutoHideTimer();
+            }
+        }
     }
 
     void setPlayerState(const PlayerState &state)
@@ -1493,7 +1521,7 @@ public:
 protected:
     void enterEvent(QEnterEvent *event) override
     {
-        if (!m_hotCornerOnly && !m_waitForPointerMovementBeforeExpand) {
+        if (!m_settingsMenuOpen && !m_hotCornerOnly && !m_waitForPointerMovementBeforeExpand) {
             m_hoverCollapseTimer.stop();
             m_popupAutoHideTimer.stop();
             if (m_hoverExpansionEnabled) {
@@ -1505,7 +1533,7 @@ protected:
 
     void leaveEvent(QEvent *event) override
     {
-        if (!m_hotCornerOnly && !m_desktopForcedOpen) {
+        if (!m_settingsMenuOpen && !m_hotCornerOnly && !m_desktopForcedOpen) {
             if (m_hoverExpansionEnabled) {
                 m_hoverCollapseTimer.start();
             }
@@ -2985,6 +3013,7 @@ private:
     bool m_popupAreaBlocked = true;
     bool m_desktopForcedOpen = false;
     bool m_userPopupActive = false;
+    bool m_settingsMenuOpen = false;
     bool m_hiddenPlayerTransitionPending = false;
     bool m_waitForPointerMovementBeforeExpand = false;
     QPoint m_hotCornerSummonPosition;
