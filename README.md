@@ -28,6 +28,7 @@ Right-click the player to open its settings menu. Preferences are saved and rest
 
 - **Artwork mode:** Choose **Vinyl** (default) for the animated, interactive record; **Album** for a static square cover; or **Nothing** to hide the artwork and give track information more room.
 - **Accent colour:** Choose **Artwork colours**, which adapts accents to the current cover, or **Nothing Red** (`#D71921`). Nothing Red is the default in the Nothing-inspired visual theme; Artwork colours is the default in Original MediaTable.
+- **Artwork glow:** Toggle the ambient glow around album artwork independently of the vinyl progress ring and timeline accents. Enabled by default.
 - **Visual theme:** Choose **Nothing-inspired** for the monochrome dot-matrix design or **Original MediaTable** to restore the classic player layout and palette. Select this from the **Theme** submenu in the existing settings popup menu.
 - **Colour scheme:** Use **Match system**, **Dark**, or **Light** for either visual theme.
 - **Background opacity:** Choose 85%, 92%, 96% (default), or 100%.
