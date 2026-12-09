@@ -2146,33 +2146,85 @@ private:
             return;
         }
 
-        const QSize maskSize(std::max(1, int(std::ceil(targetRect.width()))),
-                             std::max(1, int(std::ceil(targetRect.height()))));
-        QImage mask(maskSize, QImage::Format_Grayscale8);
-        mask.fill(0);
-        {
-            QPainter maskPainter(&mask);
-            maskPainter.setRenderHint(QPainter::TextAntialiasing, true);
-            maskPainter.setPen(Qt::white);
-            maskPainter.setFont(font);
-            maskPainter.drawText(QRect(QPoint(0, 0), maskSize),
-                                 Qt::AlignVCenter | Qt::AlignLeft, text);
-        }
+        // A true 5x7 matrix font: fixed-width cells keep the source label crisp
+        // and readable instead of relying on the shape of a rasterized system font.
+        static const QHash<QChar, QStringList> glyphs{
+            {QLatin1Char('A'), {QStringLiteral("01110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("11111"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001")}},
+            {QLatin1Char('B'), {QStringLiteral("11110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("11110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("11110")}},
+            {QLatin1Char('C'), {QStringLiteral("01111"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("01111")}},
+            {QLatin1Char('D'), {QStringLiteral("11110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("11110")}},
+            {QLatin1Char('E'), {QStringLiteral("11111"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("11110"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("11111")}},
+            {QLatin1Char('F'), {QStringLiteral("11111"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("11110"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10000")}},
+            {QLatin1Char('G'), {QStringLiteral("01111"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10111"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01111")}},
+            {QLatin1Char('H'), {QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("11111"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001")}},
+            {QLatin1Char('I'), {QStringLiteral("11111"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("11111")}},
+            {QLatin1Char('J'), {QStringLiteral("00111"), QStringLiteral("00010"), QStringLiteral("00010"), QStringLiteral("00010"), QStringLiteral("10010"), QStringLiteral("10010"), QStringLiteral("01100")}},
+            {QLatin1Char('K'), {QStringLiteral("10001"), QStringLiteral("10010"), QStringLiteral("10100"), QStringLiteral("11000"), QStringLiteral("10100"), QStringLiteral("10010"), QStringLiteral("10001")}},
+            {QLatin1Char('L'), {QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("11111")}},
+            {QLatin1Char('M'), {QStringLiteral("10001"), QStringLiteral("11011"), QStringLiteral("10101"), QStringLiteral("10101"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001")}},
+            {QLatin1Char('N'), {QStringLiteral("10001"), QStringLiteral("11001"), QStringLiteral("10101"), QStringLiteral("10011"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001")}},
+            {QLatin1Char('O'), {QStringLiteral("01110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01110")}},
+            {QLatin1Char('P'), {QStringLiteral("11110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("11110"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10000")}},
+            {QLatin1Char('Q'), {QStringLiteral("01110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10101"), QStringLiteral("10010"), QStringLiteral("01101")}},
+            {QLatin1Char('R'), {QStringLiteral("11110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("11110"), QStringLiteral("10100"), QStringLiteral("10010"), QStringLiteral("10001")}},
+            {QLatin1Char('S'), {QStringLiteral("01111"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("01110"), QStringLiteral("00001"), QStringLiteral("00001"), QStringLiteral("11110")}},
+            {QLatin1Char('T'), {QStringLiteral("11111"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100")}},
+            {QLatin1Char('U'), {QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01110")}},
+            {QLatin1Char('V'), {QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01010"), QStringLiteral("00100")}},
+            {QLatin1Char('W'), {QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10101"), QStringLiteral("10101"), QStringLiteral("10101"), QStringLiteral("01010")}},
+            {QLatin1Char('X'), {QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01010"), QStringLiteral("00100"), QStringLiteral("01010"), QStringLiteral("10001"), QStringLiteral("10001")}},
+            {QLatin1Char('Y'), {QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01010"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100")}},
+            {QLatin1Char('Z'), {QStringLiteral("11111"), QStringLiteral("00001"), QStringLiteral("00010"), QStringLiteral("00100"), QStringLiteral("01000"), QStringLiteral("10000"), QStringLiteral("11111")}},
+            {QLatin1Char('0'), {QStringLiteral("01110"), QStringLiteral("10001"), QStringLiteral("10011"), QStringLiteral("10101"), QStringLiteral("11001"), QStringLiteral("10001"), QStringLiteral("01110")}},
+            {QLatin1Char('1'), {QStringLiteral("00100"), QStringLiteral("01100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("01110")}},
+            {QLatin1Char('2'), {QStringLiteral("01110"), QStringLiteral("10001"), QStringLiteral("00001"), QStringLiteral("00010"), QStringLiteral("00100"), QStringLiteral("01000"), QStringLiteral("11111")}},
+            {QLatin1Char('3'), {QStringLiteral("11110"), QStringLiteral("00001"), QStringLiteral("00001"), QStringLiteral("01110"), QStringLiteral("00001"), QStringLiteral("00001"), QStringLiteral("11110")}},
+            {QLatin1Char('4'), {QStringLiteral("00010"), QStringLiteral("00110"), QStringLiteral("01010"), QStringLiteral("10010"), QStringLiteral("11111"), QStringLiteral("00010"), QStringLiteral("00010")}},
+            {QLatin1Char('5'), {QStringLiteral("11111"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("11110"), QStringLiteral("00001"), QStringLiteral("00001"), QStringLiteral("11110")}},
+            {QLatin1Char('6'), {QStringLiteral("01110"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("11110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01110")}},
+            {QLatin1Char('7'), {QStringLiteral("11111"), QStringLiteral("00001"), QStringLiteral("00010"), QStringLiteral("00100"), QStringLiteral("01000"), QStringLiteral("01000"), QStringLiteral("01000")}},
+            {QLatin1Char('8'), {QStringLiteral("01110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01110")}},
+            {QLatin1Char('9'), {QStringLiteral("01110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01111"), QStringLiteral("00001"), QStringLiteral("00001"), QStringLiteral("01110")}},
+            {QLatin1Char('-'), {QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("11111"), QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00000")}},
+            {QLatin1Char('_'), {QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("11111")}},
+            {QLatin1Char('.'), {QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00110"), QStringLiteral("00110")}},
+            {QLatin1Char('/'), {QStringLiteral("00001"), QStringLiteral("00010"), QStringLiteral("00010"), QStringLiteral("00100"), QStringLiteral("01000"), QStringLiteral("01000"), QStringLiteral("10000")}},
+            {QLatin1Char(':'), {QStringLiteral("00000"), QStringLiteral("00110"), QStringLiteral("00110"), QStringLiteral("00000"), QStringLiteral("00110"), QStringLiteral("00110"), QStringLiteral("00000")}},
+            {QLatin1Char('?'), {QStringLiteral("01110"), QStringLiteral("10001"), QStringLiteral("00001"), QStringLiteral("00010"), QStringLiteral("00100"), QStringLiteral("00000"), QStringLiteral("00100")}}
+        };
+
+        const qreal pitch = std::clamp(font.pixelSize() / 7.0, 1.8, 6.0);
+        const qreal radius = pitch * 0.43;
+        const qreal glyphAdvance = pitch * 6.0;
+        const qreal glyphWidth = pitch * 5.0;
+        const qreal glyphHeight = pitch * 7.0;
+        const qreal firstY = targetRect.center().y() - glyphHeight / 2.0;
 
         painter.save();
         painter.setPen(Qt::NoPen);
         painter.setBrush(color);
-        constexpr int pitch = 2;
-        constexpr qreal radius = 1.05;
-        for (int y = 1; y < mask.height() - 1; y += pitch) {
-            const uchar *row = mask.constScanLine(y);
-            for (int x = 1; x < mask.width() - 1; x += pitch) {
-                if (row[x] > 72) {
-                    painter.drawEllipse(QPointF(targetRect.left() + x,
-                                                targetRect.top() + y),
-                                        radius, radius);
+        qreal cursorX = targetRect.left();
+        for (const QChar character : text) {
+            if (cursorX + glyphWidth > targetRect.right()) {
+                break;
+            }
+            if (character.isSpace()) {
+                cursorX += glyphAdvance;
+                continue;
+            }
+
+            const QStringList glyph = glyphs.value(character.toUpper(), glyphs.value(QLatin1Char('?')));
+            for (int row = 0; row < glyph.size(); ++row) {
+                for (int column = 0; column < glyph.at(row).size(); ++column) {
+                    if (glyph.at(row).at(column) == QLatin1Char('1')) {
+                        painter.drawEllipse(
+                            QPointF(cursorX + qreal(column) * pitch + radius,
+                                    firstY + qreal(row) * pitch + radius),
+                            radius, radius);
+                    }
                 }
             }
+            cursorX += glyphAdvance;
         }
         painter.restore();
     }
@@ -2574,7 +2626,7 @@ private:
 
     void drawDotMatrixLine(QPainter &painter, const QPointF &start,
                            const QPointF &end, const QColor &color,
-                           qreal spacing = 3.0, qreal radius = 1.0)
+                           qreal spacing = 2.6, qreal radius = 1.2)
     {
         const QPointF delta = end - start;
         const qreal length = std::hypot(delta.x(), delta.y());
@@ -2590,14 +2642,13 @@ private:
         painter.setBrush(color);
         for (int i = 0; i <= steps; ++i) {
             const qreal t = qreal(i) / qreal(steps);
-            const QPointF point = start + delta * t;
-            painter.drawEllipse(point, radius, radius);
+            painter.drawEllipse(start + delta * t, radius, radius);
         }
     }
 
     void drawDotMatrixPolygon(QPainter &painter, const QPolygonF &polygon,
-                              const QColor &color, qreal spacing = 3.0,
-                              qreal radius = 1.0)
+                              const QColor &color, qreal spacing = 2.6,
+                              qreal radius = 1.2)
     {
         if (polygon.size() < 3) {
             return;
@@ -2606,8 +2657,8 @@ private:
         const QRectF bounds = polygon.boundingRect();
         painter.setPen(Qt::NoPen);
         painter.setBrush(color);
-        for (qreal y = bounds.top() + 1.0; y <= bounds.bottom() - 1.0; y += spacing) {
-            for (qreal x = bounds.left() + 1.0; x <= bounds.right() - 1.0; x += spacing) {
+        for (qreal y = bounds.top() + 1.3; y <= bounds.bottom() - 1.3; y += spacing) {
+            for (qreal x = bounds.left() + 1.3; x <= bounds.right() - 1.3; x += spacing) {
                 if (polygon.containsPoint(QPointF(x, y), Qt::OddEvenFill)) {
                     painter.drawEllipse(QPointF(x, y), radius, radius);
                 }
@@ -2616,13 +2667,13 @@ private:
     }
 
     void drawDotMatrixRect(QPainter &painter, const QRectF &rect,
-                           const QColor &color, qreal spacing = 3.0,
-                           qreal radius = 1.0)
+                           const QColor &color, qreal spacing = 2.6,
+                           qreal radius = 1.2)
     {
         painter.setPen(Qt::NoPen);
         painter.setBrush(color);
-        for (qreal y = rect.top() + 1.0; y <= rect.bottom() - 1.0; y += spacing) {
-            for (qreal x = rect.left() + 1.0; x <= rect.right() - 1.0; x += spacing) {
+        for (qreal y = rect.top() + 1.3; y <= rect.bottom() - 1.3; y += spacing) {
+            for (qreal x = rect.left() + 1.3; x <= rect.right() - 1.3; x += spacing) {
                 painter.drawEllipse(QPointF(x, y), radius, radius);
             }
         }
@@ -2633,13 +2684,13 @@ private:
         const QColor color = enabled ? enabledControlColor() : disabledControlColor();
         const QPointF c = rect.center();
         if (m_visualTheme == VisualTheme::Nothing) {
-            drawDotMatrixLine(painter, QPointF(c.x() - 8, c.y() - 9),
-                              QPointF(c.x() - 8, c.y() + 9), color);
+            drawDotMatrixLine(painter, QPointF(c.x() - 10, c.y() - 11),
+                              QPointF(c.x() - 10, c.y() + 11), color, 2.5, 1.25);
             QPolygonF triangle;
-            triangle << QPointF(c.x() + 9, c.y() - 9)
-                     << QPointF(c.x() - 4, c.y())
-                     << QPointF(c.x() + 9, c.y() + 9);
-            drawDotMatrixPolygon(painter, triangle, color);
+            triangle << QPointF(c.x() + 11, c.y() - 11)
+                     << QPointF(c.x() - 7, c.y())
+                     << QPointF(c.x() + 11, c.y() + 11);
+            drawDotMatrixPolygon(painter, triangle, color, 2.5, 1.25);
             return;
         }
         painter.setPen(QPen(color, 2.2, Qt::SolidLine, Qt::RoundCap));
@@ -2658,13 +2709,13 @@ private:
         const QColor color = enabled ? enabledControlColor() : disabledControlColor();
         const QPointF c = rect.center();
         if (m_visualTheme == VisualTheme::Nothing) {
-            drawDotMatrixLine(painter, QPointF(c.x() + 8, c.y() - 9),
-                              QPointF(c.x() + 8, c.y() + 9), color);
+            drawDotMatrixLine(painter, QPointF(c.x() + 10, c.y() - 11),
+                              QPointF(c.x() + 10, c.y() + 11), color, 2.5, 1.25);
             QPolygonF triangle;
-            triangle << QPointF(c.x() - 9, c.y() - 9)
-                     << QPointF(c.x() + 4, c.y())
-                     << QPointF(c.x() - 9, c.y() + 9);
-            drawDotMatrixPolygon(painter, triangle, color);
+            triangle << QPointF(c.x() - 11, c.y() - 11)
+                     << QPointF(c.x() + 7, c.y())
+                     << QPointF(c.x() - 11, c.y() + 11);
+            drawDotMatrixPolygon(painter, triangle, color, 2.5, 1.25);
             return;
         }
         painter.setPen(QPen(color, 2.2, Qt::SolidLine, Qt::RoundCap));
@@ -2684,14 +2735,16 @@ private:
         const QPointF c = rect.center();
         if (m_visualTheme == VisualTheme::Nothing) {
             if (playing) {
-                drawDotMatrixRect(painter, QRectF(c.x() - 7, c.y() - 9, 5, 18), color);
-                drawDotMatrixRect(painter, QRectF(c.x() + 2, c.y() - 9, 5, 18), color);
+                drawDotMatrixRect(painter, QRectF(c.x() - 8, c.y() - 11, 6, 22), color,
+                                  2.5, 1.25);
+                drawDotMatrixRect(painter, QRectF(c.x() + 2, c.y() - 11, 6, 22), color,
+                                  2.5, 1.25);
             } else {
                 QPolygonF triangle;
-                triangle << QPointF(c.x() - 7, c.y() - 10)
-                         << QPointF(c.x() + 10, c.y())
-                         << QPointF(c.x() - 7, c.y() + 10);
-                drawDotMatrixPolygon(painter, triangle, color);
+                triangle << QPointF(c.x() - 9, c.y() - 12)
+                         << QPointF(c.x() + 12, c.y())
+                         << QPointF(c.x() - 9, c.y() + 12);
+                drawDotMatrixPolygon(painter, triangle, color, 2.5, 1.25);
             }
             return;
         }
