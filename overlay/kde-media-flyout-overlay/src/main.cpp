@@ -64,11 +64,11 @@ constexpr int CompactHeight = 76;
 constexpr int ExpandedHeight = 164;
 constexpr int HoverCollapseDelayMilliseconds = 160;
 constexpr int ExpandAnimationMilliseconds = 220;
-constexpr int CompactVinylDiameter = 50;
-constexpr int ExpandedVinylDiameter = 88;
-constexpr int VinylX = 19;
-constexpr int CompactVinylY = 13;
-constexpr int ExpandedVinylY = 37;
+constexpr int CompactVinylDiameter = 60;
+constexpr int ExpandedVinylDiameter = 116;
+constexpr int VinylX = 15;
+constexpr int CompactVinylY = 8;
+constexpr int ExpandedVinylY = 17;
 constexpr qreal PlayerSwitchButtonWidth = 20.0;
 constexpr qreal PlayerSwitchButtonRightMargin = 15.0;
 constexpr qreal PlayerSwitchTextGap = 3.0;
@@ -1599,7 +1599,7 @@ protected:
         if (expanded) {
             painter.setPen(QPen(usesLightAppearance() ? QColor(0, 0, 0, 48)
                                                        : QColor(255, 255, 255, 48), 0.8));
-            painter.drawLine(QPointF(116, 18), QPointF(116, 146));
+            painter.drawLine(QPointF(144, 18), QPointF(144, 146));
         }
 
         QFont micro = font();
@@ -1613,14 +1613,14 @@ protected:
         painter.setPen(microColor);
         if (expanded) {
             drawDotMatrixText(painter, displayedPlayerIdentity(micro).toUpper(),
-                              QRectF(132, 14, 180, 22), micro, microColor);
+                              QRectF(156, 14, 168, 22), micro, microColor);
             if (m_hasMultiplePlayers) {
                 drawPlayerSwitchButton(painter);
             }
             painter.setPen(QPen(accentColor(), 2.0));
-            painter.drawLine(QPointF(126, 20), QPointF(126, 29));
+            painter.drawLine(QPointF(150, 20), QPointF(150, 29));
             painter.setPen(microColor);
-            painter.drawText(QRectF(18, 15, 80, 10), Qt::AlignLeft | Qt::AlignVCenter,
+            painter.drawText(QRectF(18, 2, 80, 10), Qt::AlignLeft | Qt::AlignVCenter,
                              QStringLiteral("MT / 001"));
         } else {
             painter.drawText(QRectF(84, 7, 100, 10), Qt::AlignLeft | Qt::AlignVCenter,
@@ -1640,7 +1640,7 @@ protected:
                               QRectF(22, 43, 82, 54), markFont, accentColor());
         }
 
-        const qreal textX = expanded ? 132.0 : 84.0;
+        const qreal textX = expanded ? 156.0 : 84.0;
         const qreal textWidth = CardWidth - textX - 18.0;
         QFont titleFont = font();
         titleFont.setFamily(QStringLiteral("sans-serif"));
@@ -1670,7 +1670,7 @@ protected:
 
         painter.setPen(QPen(usesLightAppearance() ? QColor(0, 0, 0, 28)
                                                    : QColor(255, 255, 255, 30), 0.7));
-        painter.drawLine(QPointF(132, 94), QPointF(CardWidth - 18, 94));
+        painter.drawLine(QPointF(156, 94), QPointF(CardWidth - 18, 94));
         const auto controlRects = mediaControlRects();
         drawPrevious(painter, controlRects[0], m_state.canGoPrevious);
         drawPlayPause(painter, controlRects[1],
@@ -1686,9 +1686,9 @@ protected:
         timeFont.setPixelSize(9);
         painter.setFont(timeFont);
         painter.setPen(mutedTextColor());
-        painter.drawText(QRectF(18, 137, 65, 12), Qt::AlignLeft | Qt::AlignVCenter,
+        painter.drawText(QRectF(18, 139, 65, 12), Qt::AlignLeft | Qt::AlignVCenter,
                          elapsedText);
-        painter.drawText(QRectF(CardWidth - 83, 137, 65, 12),
+        painter.drawText(QRectF(CardWidth - 83, 139, 65, 12),
                          Qt::AlignRight | Qt::AlignVCenter, durationText);
 
         const QRectF progressRect(18, 153, CardWidth - 36, 2.5);
@@ -1912,7 +1912,7 @@ private:
         const double expansion = expansionProgress();
         const double textX = m_visualTheme == VisualTheme::Classic
             ? (m_artworkMode == ArtworkMode::Nothing ? 18.0 : 84.0 + 61.0 * expansion)
-            : 132.0;
+            : 156.0;
         const double availableWidth = CardWidth - textX
             - (m_visualTheme == VisualTheme::Classic ? 15.0 : 18.0);
         // Reserve a fixed slot at the far-right edge for the source-switch
@@ -1978,12 +1978,12 @@ private:
     QRectF currentVinylRect() const
     {
         const double amount = expansionProgress();
-        const double compactDiameter = m_visualTheme == VisualTheme::Classic ? 60.0 : CompactVinylDiameter;
-        const double expandedDiameter = m_visualTheme == VisualTheme::Classic ? 116.0 : ExpandedVinylDiameter;
+        const double compactDiameter = CompactVinylDiameter;
+        const double expandedDiameter = ExpandedVinylDiameter;
         const double diameter = compactDiameter + (expandedDiameter - compactDiameter) * amount;
-        const double x = m_visualTheme == VisualTheme::Classic ? 15.0 : 19.0 + amount;
-        const double compactY = m_visualTheme == VisualTheme::Classic ? 8.0 : CompactVinylY;
-        const double expandedY = m_visualTheme == VisualTheme::Classic ? 17.0 : ExpandedVinylY;
+        const double x = VinylX;
+        const double compactY = CompactVinylY;
+        const double expandedY = ExpandedVinylY;
         const double y = compactY + (expandedY - compactY) * amount;
         return QRectF(x, y, diameter, diameter);
     }
