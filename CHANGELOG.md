@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Added an Appearance setting to switch between artwork-reactive accents and a consistent Nothing Orange accent. The choice persists across restarts and is restored by Reset to defaults.
+- Added an Appearance setting to switch between artwork-reactive accents and a consistent Nothing Red accent. The choice persists across restarts and is restored by Reset to defaults.
 
 ## 0.5.37
 
