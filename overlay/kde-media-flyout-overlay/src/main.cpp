@@ -1993,8 +1993,8 @@ private:
             return;
         }
 
-        const QSize maskSize(std::max(1, int(std::ceil(targetRect.width())),
-                             std::max(1, int(std::ceil(targetRect.height())));
+        const QSize maskSize(std::max(1, int(std::ceil(targetRect.width()))),
+                             std::max(1, int(std::ceil(targetRect.height()))));
         QImage mask(maskSize, QImage::Format_Grayscale8);
         mask.fill(0);
         {
