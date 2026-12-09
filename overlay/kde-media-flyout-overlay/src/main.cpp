@@ -453,6 +453,9 @@ public:
             m_artworkMode = ArtworkMode::Vinyl;
         }
 
+        m_artworkGlowEnabled = m_settings.value(
+            QStringLiteral("appearance/artworkGlow"), true).toBool();
+
         const QString savedVisualTheme = m_settings.value(
             QStringLiteral("appearance/visualTheme"), QStringLiteral("nothing")).toString();
         m_visualTheme = savedVisualTheme.compare(QStringLiteral("classic"), Qt::CaseInsensitive) == 0
@@ -796,6 +799,19 @@ public:
         update();
     }
 
+    void setArtworkGlowEnabled(bool enabled)
+    {
+        if (m_artworkGlowEnabled == enabled) {
+            return;
+        }
+
+        m_artworkGlowEnabled = enabled;
+        m_settings.setValue(QStringLiteral("appearance/artworkGlow"), enabled);
+        m_settings.sync();
+        animateAmbientLighting(m_state.isPlaying());
+        update();
+    }
+
     bool usesLightAppearance() const
     {
         if (m_themeMode == ThemeMode::Light) {
@@ -1017,6 +1033,7 @@ public:
     {
         setVisualTheme(VisualTheme::Nothing);
         setArtworkMode(ArtworkMode::Vinyl);
+        setArtworkGlowEnabled(true);
         setAccentMode(AccentMode::Red);
         setThemeMode(ThemeMode::Dark);
         setBackgroundOpacity(96);
@@ -1095,6 +1112,14 @@ public:
         };
         addAccentChoice(QStringLiteral("Artwork colours"), AccentMode::Artwork);
         addAccentChoice(QStringLiteral("Nothing Red"), AccentMode::Red);
+
+        QAction *artworkGlowAction = appearanceMenu->addAction(
+            QStringLiteral("Artwork glow"));
+        artworkGlowAction->setCheckable(true);
+        artworkGlowAction->setChecked(m_artworkGlowEnabled);
+        QObject::connect(artworkGlowAction, &QAction::toggled, &menu, [this](bool enabled) {
+            setArtworkGlowEnabled(enabled);
+        });
 
         QMenu *themeMenu = appearanceMenu->addMenu(QStringLiteral("Colour scheme"));
         QActionGroup themeGroup(themeMenu);
@@ -2732,7 +2757,7 @@ private:
 
     void animateAmbientLighting(bool enabled)
     {
-        const double targetOpacity = enabled ? 1.0 : 0.0;
+        const double targetOpacity = (enabled && m_artworkGlowEnabled) ? 1.0 : 0.0;
         if (std::abs(m_ambientOpacity - targetOpacity) < 0.001) {
             return;
         }
@@ -3011,6 +3036,7 @@ private:
     bool m_draggingVinyl = false;
     bool m_hoverExpansionEnabled = true;
     bool m_hideWhenCovered = true;
+    bool m_artworkGlowEnabled = true;
     bool m_previewPositionValid = false;
     bool m_positionOverrideValid = false;
     bool m_hasMultiplePlayers = false;
