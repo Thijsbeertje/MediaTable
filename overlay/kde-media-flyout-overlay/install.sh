@@ -96,14 +96,14 @@ desktop_quote() {
 
 mkdir -p "$AUTOSTART_DIR"
 {
-  printf '%s\\n' '[Desktop Entry]'
-  printf '%s\\n' 'Type=Application'
-  printf '%s\\n' 'Name=MediaTable'
-  printf '%s\\n' 'Comment=Floating desktop media player'
-  printf 'Exec=/usr/bin/bash %s\\n' "$(desktop_quote "$PROJECT_ROOT/run.sh")"
-  printf '%s\\n' 'Terminal=false'
-  printf '%s\\n' 'StartupNotify=false'
-  printf '%s\\n' 'X-KDE-autostart-after=panel'
+  printf '%s\n' '[Desktop Entry]'
+  printf '%s\n' 'Type=Application'
+  printf '%s\n' 'Name=MediaTable'
+  printf '%s\n' 'Comment=Floating desktop media player'
+  printf 'Exec=/usr/bin/bash %s\n' "$(desktop_quote "$PROJECT_ROOT/run.sh")"
+  printf '%s\n' 'Terminal=false'
+  printf '%s\n' 'StartupNotify=false'
+  printf '%s\n' 'X-KDE-autostart-after=panel'
 } > "$AUTOSTART_FILE"
 
 echo
