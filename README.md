@@ -50,6 +50,18 @@ The installer creates/uses a Fedora Toolbox named `kde-media-flyout-build` and i
 
 ## Install
 
+### From GitHub
+
+Clone the repository, then install MediaTable:
+
+```bash
+git clone https://github.com/Thijsbeertje/MediaTable.git
+cd MediaTable
+./install.sh
+```
+
+### From a source archive
+
 1. Download and extract the source archive.
 2. Open a terminal in the extracted `mediatable` directory.
 3. Run:
@@ -58,11 +70,11 @@ The installer creates/uses a Fedora Toolbox named `kde-media-flyout-build` and i
    ./install.sh
    ```
 
-4. Start MediaTable:
+Start MediaTable:
 
-   ```bash
-   ./run.sh
-   ```
+```bash
+./run.sh
+```
 
 The first installation builds the C++ overlay in Toolbox and installs/enables the KWin popup-area monitoring script.
 
@@ -76,7 +88,16 @@ To show a test card without an active media player:
 
 ## Update
 
-Run `./update.sh` from the extracted project directory. It rebuilds the application and updates the KWin helper. Keep the project directory in a stable location if your Autostart entry points to its `run.sh`.
+For a GitHub clone, pull the latest changes from `main`, then rebuild:
+
+```bash
+git pull origin main
+./update.sh
+```
+
+If you installed from a source archive instead, download and extract the updated archive, then run `./update.sh` from that project directory.
+
+The update script rebuilds the application and updates the KWin helper. Keep the project directory in a stable location if your Autostart entry points to its `run.sh`.
 
 ## Autostart
 
