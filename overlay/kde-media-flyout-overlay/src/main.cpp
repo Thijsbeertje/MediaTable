@@ -2743,19 +2743,23 @@ private:
         // column, but the rhombuses themselves remain perfectly stationary.
         constexpr qreal patternOriginX = 84.0;
         constexpr qreal patternOriginY = 8.0;
-        constexpr qreal tileWidth = 82.0;
-        constexpr qreal tileHeight = 62.0;
-        constexpr qreal sideLean = 58.0;
+        constexpr qreal tileWidth = 40.0;
+        constexpr qreal tileHeight = 30.0;
+        constexpr qreal sideLean = 24.0;
+        constexpr qreal horizontalGap = 8.0;
+        constexpr qreal verticalGap = 8.0;
+        const qreal horizontalStep = tileWidth + horizontalGap;
+        const qreal verticalStep = tileHeight + verticalGap;
         int row = 0;
         for (qreal y = patternOriginY - tileHeight;
-             y < height(); y += tileHeight, ++row) {
-            // Each lower row starts one side-lean to the left. Its horizontal
-            // edges then line up with the slanted parallelograms above it,
-            // producing the staggered, continuous repeat from the sketch.
+             y < height(); y += verticalStep, ++row) {
+            // Each lower row starts one side-lean to the left. Separate
+            // horizontal and vertical steps leave a visible gutter around
+            // every parallelogram instead of connecting them into a mesh.
             const qreal rowOffset = -qreal(row) * sideLean;
             int column = 0;
             for (qreal x = patternOriginX - tileWidth - sideLean + rowOffset;
-                 x < CardWidth + tileWidth; x += tileWidth, ++column) {
+                 x < CardWidth + tileWidth; x += horizontalStep, ++column) {
                 QPolygonF rhombus;
                 rhombus << QPointF(x, y)
                         << QPointF(x + tileWidth, y)
