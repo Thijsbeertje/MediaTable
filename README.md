@@ -10,7 +10,7 @@ A floating KDE Plasma media player with an interactive vinyl record, album artwo
 
 ## Visual design
 
-The interface uses a restrained Nothing-inspired monochrome palette, near-black surfaces, crisp neutral borders, and a sparing signature-red status accent (`#D71921`). Player/source labels are rendered as a custom dot-matrix display, with fine registration marks, hairline dividers, micro-labels, and small red index details adding an industrial-instrument feel. Album artwork and the vinyl remain the visual focus.
+The interface uses a restrained Nothing-inspired monochrome palette, near-black surfaces, crisp neutral borders, and a sparing signature-red status accent (`#D71921`). Player/source labels use a dedicated 5×7 dot-matrix font, with matching dotted playback controls. Fine registration marks, hairline dividers, micro-labels, and small red index details add an industrial-instrument feel. Album artwork and the vinyl remain the visual focus.
 
 ## Features
 
