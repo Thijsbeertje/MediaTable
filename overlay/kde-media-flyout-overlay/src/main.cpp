@@ -784,38 +784,61 @@ public:
     QColor cardBackgroundColor() const
     {
         const int alpha = qRound(255.0 * double(m_backgroundOpacity) / 100.0);
+        if (m_visualTheme == VisualTheme::Classic) {
+            return usesLightAppearance() ? QColor(247, 249, 253, alpha)
+                                          : QColor(25, 28, 41, alpha);
+        }
         return usesLightAppearance() ? QColor(250, 250, 250, alpha)
                                      : QColor(10, 10, 10, alpha);
     }
 
     QColor cardOutlineColor() const
     {
+        if (m_visualTheme == VisualTheme::Classic) {
+            return usesLightAppearance() ? QColor(154, 164, 181, 125)
+                                          : QColor(91, 103, 128, 115);
+        }
         return usesLightAppearance() ? QColor(0, 0, 0, 55)
                                      : QColor(255, 255, 255, 55);
     }
 
     QColor primaryTextColor() const
     {
+        if (m_visualTheme == VisualTheme::Classic) {
+            return usesLightAppearance() ? QColor(28, 32, 41) : QColor(245, 247, 252);
+        }
         return usesLightAppearance() ? QColor(12, 12, 12) : QColor(250, 250, 250);
     }
 
     QColor secondaryTextColor() const
     {
+        if (m_visualTheme == VisualTheme::Classic) {
+            return usesLightAppearance() ? QColor(76, 84, 99) : QColor(174, 186, 209);
+        }
         return usesLightAppearance() ? QColor(85, 85, 85) : QColor(177, 179, 179);
     }
 
     QColor mutedTextColor() const
     {
+        if (m_visualTheme == VisualTheme::Classic) {
+            return usesLightAppearance() ? QColor(103, 112, 128) : QColor(157, 169, 193);
+        }
         return usesLightAppearance() ? QColor(120, 120, 120) : QColor(145, 145, 145);
     }
 
     QColor identityTextColor() const
     {
+        if (m_visualTheme == VisualTheme::Classic) {
+            return usesLightAppearance() ? QColor(92, 102, 119) : QColor(171, 185, 211);
+        }
         return usesLightAppearance() ? QColor(90, 90, 90) : QColor(177, 179, 179);
     }
 
     QColor progressTrackColor() const
     {
+        if (m_visualTheme == VisualTheme::Classic) {
+            return usesLightAppearance() ? QColor(204, 210, 220) : QColor(61, 68, 88);
+        }
         return usesLightAppearance() ? QColor(215, 215, 215) : QColor(65, 65, 65);
     }
 
@@ -953,6 +976,7 @@ public:
 
     void resetSettings()
     {
+        setVisualTheme(VisualTheme::Nothing);
         setArtworkMode(ArtworkMode::Vinyl);
         setAccentMode(AccentMode::Artwork);
         setThemeMode(ThemeMode::Dark);
@@ -1635,7 +1659,7 @@ protected:
         painter.setPen(microColor);
         if (expanded) {
             drawDotMatrixText(painter, displayedPlayerIdentity(micro).toUpper(),
-                              QRectF(132, 17, 180, 15), micro, microColor);
+                              QRectF(132, 16, 180, 18), micro, microColor);
             if (m_hasMultiplePlayers) {
                 drawPlayerSwitchButton(painter);
             }
@@ -1645,7 +1669,7 @@ protected:
             painter.drawText(QRectF(18, 15, 80, 10), Qt::AlignLeft | Qt::AlignVCenter,
                              QStringLiteral("MT / 001"));
         } else {
-            painter.drawText(QRectF(17, 7, 100, 9), Qt::AlignLeft | Qt::AlignVCenter,
+            painter.drawText(QRectF(84, 7, 100, 10), Qt::AlignLeft | Qt::AlignVCenter,
                              QStringLiteral("MEDIA / 001"));
         }
 
@@ -1904,8 +1928,12 @@ protected:
 private:
     QRectF playerIdentityTextRect() const
     {
-        const double textX = 132.0;
-        const double availableWidth = CardWidth - textX - 18.0;
+        const double expansion = expansionProgress();
+        const double textX = m_visualTheme == VisualTheme::Classic
+            ? (m_artworkMode == ArtworkMode::Nothing ? 18.0 : 84.0 + 61.0 * expansion)
+            : 132.0;
+        const double availableWidth = CardWidth - textX
+            - (m_visualTheme == VisualTheme::Classic ? 15.0 : 18.0);
         // Reserve a fixed slot at the far-right edge for the source-switch
         // chevron. The identity label truncates before this slot instead of
         // pushing the button along with the end of the label.
@@ -1969,11 +1997,13 @@ private:
     QRectF currentVinylRect() const
     {
         const double amount = expansionProgress();
-        const double diameter = CompactVinylDiameter
-            + (ExpandedVinylDiameter - CompactVinylDiameter) * amount;
-        const double x = 19.0 + amount;
-        const double y = CompactVinylY
-            + (ExpandedVinylY - CompactVinylY) * amount;
+        const double compactDiameter = m_visualTheme == VisualTheme::Classic ? 60.0 : CompactVinylDiameter;
+        const double expandedDiameter = m_visualTheme == VisualTheme::Classic ? 116.0 : ExpandedVinylDiameter;
+        const double diameter = compactDiameter + (expandedDiameter - compactDiameter) * amount;
+        const double x = m_visualTheme == VisualTheme::Classic ? 15.0 : 19.0 + amount;
+        const double compactY = m_visualTheme == VisualTheme::Classic ? 8.0 : CompactVinylY;
+        const double expandedY = m_visualTheme == VisualTheme::Classic ? 17.0 : ExpandedVinylY;
+        const double y = compactY + (expandedY - compactY) * amount;
         return QRectF(x, y, diameter, diameter);
     }
 
@@ -2178,7 +2208,7 @@ private:
         painter.save();
         painter.setPen(Qt::NoPen);
         painter.setBrush(color);
-        constexpr int pitch = 3;
+        constexpr int pitch = 2;
         constexpr int radius = 0;
         for (int y = 1; y < mask.height() - 1; y += pitch) {
             const uchar *row = mask.constScanLine(y);
