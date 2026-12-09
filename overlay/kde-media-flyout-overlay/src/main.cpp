@@ -433,7 +433,7 @@ class MediaOverlay final : public QWidget
 public:
     enum class ArtworkMode { Vinyl, Album, Nothing };
     enum class ThemeMode { System, Dark, Light };
-    enum class AccentMode { Artwork, Orange };
+    enum class AccentMode { Artwork, Red };
 
     explicit MediaOverlay(QWidget *parent = nullptr)
         : QWidget(parent)
@@ -454,8 +454,8 @@ public:
 
         const QString savedAccent = m_settings.value(
             QStringLiteral("appearance/accentMode"), QStringLiteral("artwork")).toString();
-        m_accentMode = savedAccent.compare(QStringLiteral("orange"), Qt::CaseInsensitive) == 0
-            ? AccentMode::Orange : AccentMode::Artwork;
+        m_accentMode = (savedAccent.compare(QStringLiteral("red"), Qt::CaseInsensitive) == 0\n            || savedAccent.compare(QStringLiteral("orange"), Qt::CaseInsensitive) == 0)
+            ? AccentMode::Red : AccentMode::Artwork;
 
         const QString savedTheme = m_settings.value(
             QStringLiteral("appearance/theme"), QStringLiteral("dark")).toString();
@@ -764,7 +764,7 @@ public:
 
     QColor accentColor() const
     {
-        return m_accentMode == AccentMode::Orange ? QColor(215, 25, 33) : m_artworkAccent;
+        return m_accentMode == AccentMode::Red ? QColor(215, 25, 33) : m_artworkAccent;
     }
 
     QColor cardBackgroundColor() const
@@ -782,27 +782,27 @@ public:
 
     QColor primaryTextColor() const
     {
-        return usesLightAppearance() ? QColor(28, 32, 41) : QColor(245, 247, 252);
+        return usesLightAppearance() ? QColor(12, 12, 12) : QColor(250, 250, 250);
     }
 
     QColor secondaryTextColor() const
     {
-        return usesLightAppearance() ? QColor(76, 84, 99) : QColor(174, 186, 209);
+        return usesLightAppearance() ? QColor(85, 85, 85) : QColor(177, 179, 179);
     }
 
     QColor mutedTextColor() const
     {
-        return usesLightAppearance() ? QColor(103, 112, 128) : QColor(157, 169, 193);
+        return usesLightAppearance() ? QColor(120, 120, 120) : QColor(145, 145, 145);
     }
 
     QColor identityTextColor() const
     {
-        return usesLightAppearance() ? QColor(92, 102, 119) : QColor(171, 185, 211);
+        return usesLightAppearance() ? QColor(90, 90, 90) : QColor(177, 179, 179);
     }
 
     QColor progressTrackColor() const
     {
-        return usesLightAppearance() ? QColor(204, 210, 220) : QColor(61, 68, 88);
+        return usesLightAppearance() ? QColor(215, 215, 215) : QColor(65, 65, 65);
     }
 
     QColor enabledControlColor() const
@@ -831,8 +831,8 @@ public:
             m_artworkAccent = QColor(215, 25, 33);
         }
         m_settings.setValue(QStringLiteral("appearance/accentMode"),
-                            m_accentMode == AccentMode::Orange
-                                ? QStringLiteral("orange") : QStringLiteral("artwork"));
+                            m_accentMode == AccentMode::Red
+                                ? QStringLiteral("red") : QStringLiteral("artwork"));
         m_settings.sync();
         update();
     }
@@ -991,7 +991,7 @@ public:
             });
         };
         addAccentChoice(QStringLiteral("Artwork colours"), AccentMode::Artwork);
-        addAccentChoice(QStringLiteral("Nothing Red"), AccentMode::Orange);
+        addAccentChoice(QStringLiteral("Nothing Red"), AccentMode::Red);
 
         QMenu *themeMenu = appearanceMenu->addMenu(QStringLiteral("Theme"));
         QActionGroup themeGroup(themeMenu);
@@ -1473,11 +1473,19 @@ protected:
             painter.save();
             painter.setOpacity(expansion * m_contentOpacity);
             QFont identityFont = font();
-            identityFont.setPixelSize(11);
+            identityFont.setFamily(QStringLiteral("monospace"));\n            identityFont.setPixelSize(10);\n            identityFont.setLetterSpacing(QFont::AbsoluteSpacing, 0.7);
             painter.setFont(identityFont);
             painter.setPen(identityTextColor());
             const QRectF identityRect = playerIdentityTextRect();
-            const QString identity = displayedPlayerIdentity(identityFont);
+            const QString identity = displayedPlayerIdentity(identityFont).toUpper();
+            QColor statusDot = accentColor();
+            statusDot.setAlpha(245);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(statusDot);
+            painter.drawEllipse(QPointF(identityRect.left() - 8.0, identityRect.center().y()),
+                                2.2, 2.2);
+            painter.setPen(identityTextColor());
+            painter.setBrush(Qt::NoBrush);
             painter.drawText(identityRect, Qt::AlignVCenter | Qt::AlignLeft, identity);
             if (m_hasMultiplePlayers) {
                 drawPlayerSwitchButton(painter);
@@ -1486,7 +1494,7 @@ protected:
         }
 
         QFont titleFont = font();
-        titleFont.setPixelSize(16);
+        titleFont.setFamily(QStringLiteral("sans-serif"));\n        titleFont.setPixelSize(16);
         titleFont.setWeight(QFont::DemiBold);
         painter.setFont(titleFont);
         painter.setPen(primaryTextColor());
@@ -1496,7 +1504,7 @@ protected:
                          Qt::AlignVCenter | Qt::AlignLeft, title);
 
         QFont artistFont = font();
-        artistFont.setPixelSize(12);
+        artistFont.setFamily(QStringLiteral("sans-serif"));\n        artistFont.setPixelSize(12);
         painter.setFont(artistFont);
         painter.setPen(secondaryTextColor());
         const QString artist = QFontMetrics(artistFont).elidedText(
@@ -2215,7 +2223,7 @@ private:
 
     void animateArtworkAccent(const QColor &targetColor)
     {
-        if (!targetColor.isValid() || m_accentMode == AccentMode::Orange) {
+        if (!targetColor.isValid() || m_accentMode == AccentMode::Red) {
             return;
         }
         m_accentAnimation.stop();
