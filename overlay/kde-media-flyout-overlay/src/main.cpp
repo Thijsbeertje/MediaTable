@@ -1604,15 +1604,16 @@ protected:
 
         QFont micro = font();
         micro.setFamily(QStringLiteral("monospace"));
-        micro.setPixelSize(8);
-        micro.setLetterSpacing(QFont::AbsoluteSpacing, 1.0);
+        micro.setPixelSize(11);
+        micro.setWeight(QFont::DemiBold);
+        micro.setLetterSpacing(QFont::AbsoluteSpacing, 1.35);
         QColor microColor = identityTextColor();
-        microColor.setAlpha(220);
+        microColor.setAlpha(245);
         painter.setFont(micro);
         painter.setPen(microColor);
         if (expanded) {
             drawDotMatrixText(painter, displayedPlayerIdentity(micro).toUpper(),
-                              QRectF(132, 16, 180, 18), micro, microColor);
+                              QRectF(132, 14, 180, 22), micro, microColor);
             if (m_hasMultiplePlayers) {
                 drawPlayerSwitchButton(painter);
             }
@@ -2162,14 +2163,14 @@ private:
         painter.setPen(Qt::NoPen);
         painter.setBrush(color);
         constexpr int pitch = 2;
-        constexpr int radius = 0;
+        constexpr qreal radius = 1.05;
         for (int y = 1; y < mask.height() - 1; y += pitch) {
             const uchar *row = mask.constScanLine(y);
             for (int x = 1; x < mask.width() - 1; x += pitch) {
                 if (row[x] > 72) {
                     painter.drawEllipse(QPointF(targetRect.left() + x,
                                                 targetRect.top() + y),
-                                        radius + 0.85, radius + 0.85);
+                                        radius, radius);
                 }
             }
         }
@@ -2571,10 +2572,76 @@ private:
         });
     }
 
+    void drawDotMatrixLine(QPainter &painter, const QPointF &start,
+                           const QPointF &end, const QColor &color,
+                           qreal spacing = 3.0, qreal radius = 1.0)
+    {
+        const QPointF delta = end - start;
+        const qreal length = std::hypot(delta.x(), delta.y());
+        if (length < 0.01) {
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(color);
+            painter.drawEllipse(start, radius, radius);
+            return;
+        }
+
+        const int steps = std::max(1, int(std::ceil(length / spacing)));
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(color);
+        for (int i = 0; i <= steps; ++i) {
+            const qreal t = qreal(i) / qreal(steps);
+            const QPointF point = start + delta * t;
+            painter.drawEllipse(point, radius, radius);
+        }
+    }
+
+    void drawDotMatrixPolygon(QPainter &painter, const QPolygonF &polygon,
+                              const QColor &color, qreal spacing = 3.0,
+                              qreal radius = 1.0)
+    {
+        if (polygon.size() < 3) {
+            return;
+        }
+
+        const QRectF bounds = polygon.boundingRect();
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(color);
+        for (qreal y = bounds.top() + 1.0; y <= bounds.bottom() - 1.0; y += spacing) {
+            for (qreal x = bounds.left() + 1.0; x <= bounds.right() - 1.0; x += spacing) {
+                if (polygon.containsPoint(QPointF(x, y), Qt::OddEvenFill)) {
+                    painter.drawEllipse(QPointF(x, y), radius, radius);
+                }
+            }
+        }
+    }
+
+    void drawDotMatrixRect(QPainter &painter, const QRectF &rect,
+                           const QColor &color, qreal spacing = 3.0,
+                           qreal radius = 1.0)
+    {
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(color);
+        for (qreal y = rect.top() + 1.0; y <= rect.bottom() - 1.0; y += spacing) {
+            for (qreal x = rect.left() + 1.0; x <= rect.right() - 1.0; x += spacing) {
+                painter.drawEllipse(QPointF(x, y), radius, radius);
+            }
+        }
+    }
+
     void drawPrevious(QPainter &painter, const QRectF &rect, bool enabled)
     {
         const QColor color = enabled ? enabledControlColor() : disabledControlColor();
         const QPointF c = rect.center();
+        if (m_visualTheme == VisualTheme::Nothing) {
+            drawDotMatrixLine(painter, QPointF(c.x() - 8, c.y() - 9),
+                              QPointF(c.x() - 8, c.y() + 9), color);
+            QPolygonF triangle;
+            triangle << QPointF(c.x() + 9, c.y() - 9)
+                     << QPointF(c.x() - 4, c.y())
+                     << QPointF(c.x() + 9, c.y() + 9);
+            drawDotMatrixPolygon(painter, triangle, color);
+            return;
+        }
         painter.setPen(QPen(color, 2.2, Qt::SolidLine, Qt::RoundCap));
         painter.drawLine(QPointF(c.x() - 8, c.y() - 8), QPointF(c.x() - 8, c.y() + 8));
         painter.setPen(Qt::NoPen);
@@ -2590,6 +2657,16 @@ private:
     {
         const QColor color = enabled ? enabledControlColor() : disabledControlColor();
         const QPointF c = rect.center();
+        if (m_visualTheme == VisualTheme::Nothing) {
+            drawDotMatrixLine(painter, QPointF(c.x() + 8, c.y() - 9),
+                              QPointF(c.x() + 8, c.y() + 9), color);
+            QPolygonF triangle;
+            triangle << QPointF(c.x() - 9, c.y() - 9)
+                     << QPointF(c.x() + 4, c.y())
+                     << QPointF(c.x() - 9, c.y() + 9);
+            drawDotMatrixPolygon(painter, triangle, color);
+            return;
+        }
         painter.setPen(QPen(color, 2.2, Qt::SolidLine, Qt::RoundCap));
         painter.drawLine(QPointF(c.x() + 8, c.y() - 8), QPointF(c.x() + 8, c.y() + 8));
         painter.setPen(Qt::NoPen);
@@ -2605,6 +2682,19 @@ private:
     {
         const QColor color = enabled ? enabledControlColor() : disabledControlColor();
         const QPointF c = rect.center();
+        if (m_visualTheme == VisualTheme::Nothing) {
+            if (playing) {
+                drawDotMatrixRect(painter, QRectF(c.x() - 7, c.y() - 9, 5, 18), color);
+                drawDotMatrixRect(painter, QRectF(c.x() + 2, c.y() - 9, 5, 18), color);
+            } else {
+                QPolygonF triangle;
+                triangle << QPointF(c.x() - 7, c.y() - 10)
+                         << QPointF(c.x() + 10, c.y())
+                         << QPointF(c.x() - 7, c.y() + 10);
+                drawDotMatrixPolygon(painter, triangle, color);
+            }
+            return;
+        }
         painter.setPen(Qt::NoPen);
         painter.setBrush(color);
         if (playing) {
