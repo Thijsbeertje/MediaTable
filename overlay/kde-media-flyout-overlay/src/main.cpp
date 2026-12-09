@@ -454,7 +454,8 @@ public:
 
         const QString savedAccent = m_settings.value(
             QStringLiteral("appearance/accentMode"), QStringLiteral("artwork")).toString();
-        m_accentMode = (savedAccent.compare(QStringLiteral("red"), Qt::CaseInsensitive) == 0\n            || savedAccent.compare(QStringLiteral("orange"), Qt::CaseInsensitive) == 0)
+        m_accentMode = (savedAccent.compare(QStringLiteral("red"), Qt::CaseInsensitive) == 0
+            || savedAccent.compare(QStringLiteral("orange"), Qt::CaseInsensitive) == 0)
             ? AccentMode::Red : AccentMode::Artwork;
 
         const QString savedTheme = m_settings.value(
@@ -1473,7 +1474,9 @@ protected:
             painter.save();
             painter.setOpacity(expansion * m_contentOpacity);
             QFont identityFont = font();
-            identityFont.setFamily(QStringLiteral("monospace"));\n            identityFont.setPixelSize(10);\n            identityFont.setLetterSpacing(QFont::AbsoluteSpacing, 0.7);
+            identityFont.setFamily(QStringLiteral("monospace"));
+            identityFont.setPixelSize(10);
+            identityFont.setLetterSpacing(QFont::AbsoluteSpacing, 0.7);
             painter.setFont(identityFont);
             painter.setPen(identityTextColor());
             const QRectF identityRect = playerIdentityTextRect();
@@ -1494,7 +1497,8 @@ protected:
         }
 
         QFont titleFont = font();
-        titleFont.setFamily(QStringLiteral("sans-serif"));\n        titleFont.setPixelSize(16);
+        titleFont.setFamily(QStringLiteral("sans-serif"));
+        titleFont.setPixelSize(16);
         titleFont.setWeight(QFont::DemiBold);
         painter.setFont(titleFont);
         painter.setPen(primaryTextColor());
@@ -1504,7 +1508,8 @@ protected:
                          Qt::AlignVCenter | Qt::AlignLeft, title);
 
         QFont artistFont = font();
-        artistFont.setFamily(QStringLiteral("sans-serif"));\n        artistFont.setPixelSize(12);
+        artistFont.setFamily(QStringLiteral("sans-serif"));
+        artistFont.setPixelSize(12);
         painter.setFont(artistFont);
         painter.setPen(secondaryTextColor());
         const QString artist = QFontMetrics(artistFont).elidedText(
