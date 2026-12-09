@@ -13,6 +13,7 @@ printf '%s\n' 'This installs/updates the standalone MediaTable desktop player, i
 printf '%s\n\n' 'The old Plasma widget is not required.'
 bash "$OVERLAY_DIR/install.sh"
 printf '\n%s\n' 'Installation complete.'
-printf '%s\n' 'Start the overlay with: ./run.sh'
+printf '%s\n' 'MediaTable will start automatically when you log into KDE Plasma.'
+printf '%s\n' 'Start it now with:     ./run.sh'
 printf '%s\n' 'Test it with:          ./run.sh --test'
 printf '%s\n' 'Update later with:     ./update.sh'
