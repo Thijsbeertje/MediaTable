@@ -23,6 +23,7 @@ A floating KDE Plasma media player with an interactive vinyl record, album artwo
 Right-click the player to open its settings menu. Preferences are saved and restored across restarts.
 
 - **Artwork mode:** Choose **Vinyl** (default) for the animated, interactive record; **Album** for a static square cover; or **Nothing** to hide the artwork and give track information more room.
+- **Accent colour:** Choose **Artwork colours** (default), which adapts the player accents to the current cover, or **Nothing Orange** for a consistent orange accent across the vinyl progress ring, timeline, and ambient lighting.
 - **Theme:** Use **Match system**, **Dark**, or **Light**.
 - **Background opacity:** Choose 85%, 92%, 96% (default), or 100%.
 - **Corner radius:** Choose 12, 17 (default), 22, or 26 px.

@@ -433,6 +433,7 @@ class MediaOverlay final : public QWidget
 public:
     enum class ArtworkMode { Vinyl, Album, Nothing };
     enum class ThemeMode { System, Dark, Light };
+    enum class AccentMode { Artwork, Orange };
 
     explicit MediaOverlay(QWidget *parent = nullptr)
         : QWidget(parent)
@@ -450,6 +451,11 @@ public:
         } else {
             m_artworkMode = ArtworkMode::Vinyl;
         }
+
+        const QString savedAccent = m_settings.value(
+            QStringLiteral("appearance/accentMode"), QStringLiteral("artwork")).toString();
+        m_accentMode = savedAccent.compare(QStringLiteral("orange"), Qt::CaseInsensitive) == 0
+            ? AccentMode::Orange : AccentMode::Artwork;
 
         const QString savedTheme = m_settings.value(
             QStringLiteral("appearance/theme"), QStringLiteral("dark")).toString();
@@ -756,6 +762,11 @@ public:
         return QApplication::palette().color(QPalette::Window).lightness() >= 128;
     }
 
+    QColor accentColor() const
+    {
+        return m_accentMode == AccentMode::Orange ? QColor(255, 105, 0) : m_artworkAccent;
+    }
+
     QColor cardBackgroundColor() const
     {
         const int alpha = qRound(255.0 * double(m_backgroundOpacity) / 100.0);
@@ -802,6 +813,28 @@ public:
     QColor disabledControlColor() const
     {
         return usesLightAppearance() ? QColor(164, 171, 184) : QColor(103, 111, 130);
+    }
+
+    void setAccentMode(AccentMode mode)
+    {
+        if (m_accentMode == mode) {
+            return;
+        }
+
+        m_accentMode = mode;
+        m_accentAnimation.stop();
+        if (m_accentMode == AccentMode::Artwork) {
+            const QColor target = m_artwork.isNull()
+                ? QColor(112, 125, 153) : sampleArtworkAccent(m_artwork);
+            m_artworkAccent = target;
+        } else {
+            m_artworkAccent = QColor(255, 105, 0);
+        }
+        m_settings.setValue(QStringLiteral("appearance/accentMode"),
+                            m_accentMode == AccentMode::Orange
+                                ? QStringLiteral("orange") : QStringLiteral("artwork"));
+        m_settings.sync();
+        update();
     }
 
     void setThemeMode(ThemeMode mode)
@@ -896,6 +929,7 @@ public:
     void resetSettings()
     {
         setArtworkMode(ArtworkMode::Vinyl);
+        setAccentMode(AccentMode::Artwork);
         setThemeMode(ThemeMode::Dark);
         setBackgroundOpacity(96);
         setCornerRadius(17);
@@ -944,6 +978,21 @@ public:
         addArtworkChoice(QStringLiteral("Nothing"), ArtworkMode::Nothing);
 
         QMenu *appearanceMenu = menu.addMenu(QStringLiteral("Appearance"));
+        QMenu *accentMenu = appearanceMenu->addMenu(QStringLiteral("Accent colour"));
+        QActionGroup accentGroup(accentMenu);
+        accentGroup.setExclusive(true);
+        const auto addAccentChoice = [&](const QString &label, AccentMode mode) {
+            QAction *action = accentMenu->addAction(label);
+            action->setCheckable(true);
+            action->setChecked(m_accentMode == mode);
+            accentGroup.addAction(action);
+            QObject::connect(action, &QAction::triggered, &menu, [this, mode] {
+                setAccentMode(mode);
+            });
+        };
+        addAccentChoice(QStringLiteral("Artwork colours"), AccentMode::Artwork);
+        addAccentChoice(QStringLiteral("Nothing Orange"), AccentMode::Orange);
+
         QMenu *themeMenu = appearanceMenu->addMenu(QStringLiteral("Theme"));
         QActionGroup themeGroup(themeMenu);
         themeGroup.setExclusive(true);
@@ -1988,7 +2037,7 @@ private:
                             Qt::SolidLine, Qt::RoundCap));
         painter.drawEllipse(ringRect);
         if (progressFraction > 0.0) {
-            QColor progressColor = m_artworkAccent;
+            QColor progressColor = accentColor();
             progressColor.setAlpha(235);
             painter.setPen(QPen(progressColor, 2.5,
                                 Qt::SolidLine, Qt::RoundCap));
@@ -2153,7 +2202,7 @@ private:
     {
         // Keep the timeline in the same colour family as the vinyl ring, but
         // slightly softer so the ring remains the more prominent accent.
-        QColor color = m_artworkAccent.toHsv();
+        QColor color = accentColor().toHsv();
         int hue = color.hue();
         if (hue < 0) {
             hue = 215;
@@ -2166,7 +2215,7 @@ private:
 
     void animateArtworkAccent(const QColor &targetColor)
     {
-        if (!targetColor.isValid()) {
+        if (!targetColor.isValid() || m_accentMode == AccentMode::Orange) {
             return;
         }
         m_accentAnimation.stop();
@@ -2198,11 +2247,11 @@ private:
 
         const QRectF vinylRect = currentVinylRect();
         const double glowRadius = std::max(118.0, vinylRect.width() * 1.9);
-        QColor centerColor = m_artworkAccent;
+        QColor centerColor = accentColor();
         centerColor.setAlpha(qRound(55.0 * m_ambientOpacity));
-        QColor middleColor = m_artworkAccent;
+        QColor middleColor = accentColor();
         middleColor.setAlpha(qRound(27.0 * m_ambientOpacity));
-        QColor transparentColor = m_artworkAccent;
+        QColor transparentColor = accentColor();
         transparentColor.setAlpha(0);
 
         QRadialGradient glow(vinylRect.center(), glowRadius);
@@ -2216,7 +2265,7 @@ private:
         painter.restore();
 
         // The tinted edge fades with the ambient glow, while timeline accents remain visible.
-        QColor edgeColor = m_artworkAccent;
+        QColor edgeColor = accentColor();
         edgeColor.setAlpha(qRound(34.0 * m_ambientOpacity));
         painter.save();
         painter.setBrush(Qt::NoBrush);
@@ -2328,6 +2377,7 @@ private:
     QSettings m_settings;
     ArtworkMode m_artworkMode = ArtworkMode::Vinyl;
     ThemeMode m_themeMode = ThemeMode::Dark;
+    AccentMode m_accentMode = AccentMode::Artwork;
     int m_backgroundOpacity = 96;
     int m_cornerRadius = 17;
     int m_animationDurationMs = ExpandAnimationMilliseconds;
