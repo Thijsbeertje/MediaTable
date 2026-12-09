@@ -1783,7 +1783,7 @@ protected:
             ? 47.0 + 23.0 * expansion : 43.0 + 32.0 * expansion;
         QFont titleFont = font();
         titleFont.setFamily(QStringLiteral("sans-serif"));
-        titleFont.setPixelSize(qRound(16.0 + 3.0 * expansion));
+        titleFont.setPixelSize(16);
         titleFont.setWeight(QFont::DemiBold);
         painter.setFont(titleFont);
         painter.setPen(primaryTextColor());
