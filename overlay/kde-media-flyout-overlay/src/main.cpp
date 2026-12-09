@@ -1115,7 +1115,7 @@ public:
         addAccentChoice(QStringLiteral("Artwork colours"), AccentMode::Artwork);
         addAccentChoice(QStringLiteral("Nothing Red"), AccentMode::Red);
 
-        QMenu *themeMenu = appearanceMenu->addMenu(QStringLiteral("Theme"));
+        QMenu *themeMenu = appearanceMenu->addMenu(QStringLiteral("Light / dark scheme"));
         QActionGroup themeGroup(themeMenu);
         themeGroup.setExclusive(true);
         const auto addThemeChoice = [&](const QString &label, ThemeMode mode) {
