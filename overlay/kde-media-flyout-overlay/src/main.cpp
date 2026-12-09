@@ -1551,6 +1551,10 @@ protected:
         painter.setPen(QPen(cardOutlineColor(), 0.8));
         painter.drawPath(cardPath);
 
+        if (m_visualTheme == VisualTheme::Nothing) {
+            drawSubtleBackgroundPattern(painter, cardPath);
+        }
+
         if (m_visualTheme == VisualTheme::Classic) {
             painter.save();
             painter.setOpacity(m_contentOpacity);
@@ -1785,20 +1789,23 @@ protected:
             painter.restore();
         }
 
-        // Keep the L-shaped registration accent fixed at the expanded
-        // vinyl's upper-left outer-ring coordinate. The record itself moves
-        // vertically as it changes size, but this small UI accent stays put.
+        // The fixed registration corner belongs to the expanded vinyl.
+        // Fade it away as the card collapses so it does not float beside the
+        // smaller record in the compact preview.
         constexpr qreal vinylRingOutset = 5.1;
         const QPointF vinylTopLeft(
             VinylX - vinylRingOutset,
             ExpandedVinylY - vinylRingOutset);
         constexpr qreal registrationCornerLength = 8.0;
+        painter.save();
+        painter.setOpacity(painter.opacity() * expansion);
         painter.setPen(QPen(mutedTextColor(), 0.7, Qt::SolidLine,
                             Qt::SquareCap, Qt::MiterJoin));
         painter.drawLine(vinylTopLeft,
                          vinylTopLeft + QPointF(registrationCornerLength, 0.0));
         painter.drawLine(vinylTopLeft,
                          vinylTopLeft + QPointF(0.0, registrationCornerLength));
+        painter.restore();
         painter.restore();
     }
 
@@ -2692,6 +2699,61 @@ private:
         m_ambientAnimation.setStartValue(m_ambientOpacity);
         m_ambientAnimation.setEndValue(targetOpacity);
         m_ambientAnimation.start();
+    }
+
+    void drawSubtleBackgroundPattern(QPainter &painter,
+                                      const QPainterPath &cardPath)
+    {
+        if (m_visualTheme != VisualTheme::Nothing) {
+            return;
+        }
+
+        // Restrict the texture to the dark information panel. The artwork
+        // column on the left carries the accent glow, so it intentionally
+        // remains clean and unpatterned.
+        const double expansion = expansionProgress();
+        const qreal panelLeft = 84.0 + 72.0 * expansion;
+        const QRectF patternRect(panelLeft, 8.0,
+                                 std::max(0.0, CardWidth - panelLeft - 8.0),
+                                 std::max(0.0, height() - 16.0));
+        if (patternRect.width() <= 0.0 || patternRect.height() <= 0.0) {
+            return;
+        }
+
+        painter.save();
+        painter.setClipPath(cardPath);
+        painter.setClipRect(patternRect, Qt::IntersectClip);
+        painter.setBrush(Qt::NoBrush);
+
+        // A very fine, low-contrast hex repeat adds a little surface texture
+        // without competing with the track title or player controls.
+        const QColor patternColor = usesLightAppearance()
+            ? QColor(0, 0, 0, 7)
+            : QColor(255, 255, 255, 8);
+        painter.setPen(QPen(patternColor, 0.65, Qt::SolidLine,
+                            Qt::RoundCap, Qt::RoundJoin));
+
+        constexpr qreal horizontalPitch = 28.0;
+        constexpr qreal verticalPitch = 24.0;
+        constexpr qreal halfWidth = 4.2;
+        constexpr qreal halfHeight = 3.6;
+        int row = 0;
+        for (qreal y = patternRect.top() + 10.0;
+             y < patternRect.bottom() - halfHeight; y += verticalPitch, ++row) {
+            const qreal rowOffset = (row % 2 == 0) ? 0.0 : horizontalPitch / 2.0;
+            for (qreal x = patternRect.left() + 10.0 + rowOffset;
+                 x < patternRect.right() - halfWidth; x += horizontalPitch) {
+                QPolygonF hexagon;
+                hexagon << QPointF(x - halfWidth, y)
+                        << QPointF(x - halfWidth / 2.0, y - halfHeight)
+                        << QPointF(x + halfWidth / 2.0, y - halfHeight)
+                        << QPointF(x + halfWidth, y)
+                        << QPointF(x + halfWidth / 2.0, y + halfHeight)
+                        << QPointF(x - halfWidth / 2.0, y + halfHeight);
+                painter.drawPolygon(hexagon);
+            }
+        }
+        painter.restore();
     }
 
     void drawArtworkLighting(QPainter &painter,
