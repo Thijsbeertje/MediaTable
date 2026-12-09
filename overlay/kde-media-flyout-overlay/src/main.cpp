@@ -770,14 +770,14 @@ public:
     QColor cardBackgroundColor() const
     {
         const int alpha = qRound(255.0 * double(m_backgroundOpacity) / 100.0);
-        return usesLightAppearance() ? QColor(247, 249, 253, alpha)
-                                     : QColor(25, 28, 41, alpha);
+        return usesLightAppearance() ? QColor(250, 250, 250, alpha)
+                                     : QColor(10, 10, 10, alpha);
     }
 
     QColor cardOutlineColor() const
     {
-        return usesLightAppearance() ? QColor(154, 164, 181, 125)
-                                     : QColor(91, 103, 128, 115);
+        return usesLightAppearance() ? QColor(0, 0, 0, 55)
+                                     : QColor(255, 255, 255, 55);
     }
 
     QColor primaryTextColor() const
