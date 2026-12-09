@@ -2743,9 +2743,6 @@ private:
         for (qreal y = patternRect.top() + 7.0;
              y < patternRect.bottom() - verticalPitch; y += verticalPitch, ++row) {
             const qreal rowOffset = (row % 2 == 0) ? 0.0 : horizontalPitch / 2.0;
-            const qreal nextRowOffset = (row % 2 == 0)
-                ? horizontalPitch / 2.0 : 0.0;
-
             for (qreal x = patternRect.left() - horizontalPitch + rowOffset;
                  x < patternRect.right() + horizontalPitch; x += horizontalPitch) {
                 // Horizontal edge of the triangular lattice.
@@ -2767,12 +2764,10 @@ private:
                     facet << QPointF(x, y)
                           << QPointF(x + horizontalPitch, y)
                           << QPointF(x + horizontalPitch / 2.0, y + verticalPitch);
-                    painter.setPen(Qt::NoPen);
                     painter.setBrush(facetColor);
-                    painter.drawPolygon(facet);
-                    painter.setBrush(Qt::NoBrush);
                     painter.setPen(QPen(patternColor, 0.8, Qt::SolidLine,
                                         Qt::RoundCap, Qt::RoundJoin));
+                    painter.drawPolygon(facet);
                 }
             }
         }
