@@ -492,9 +492,18 @@ public:
             m_settings.value(QStringLiteral("appearance/cornerRadius"), 17).toInt(), 8, 28);
         m_hoverExpansionEnabled = m_settings.value(
             QStringLiteral("behaviour/hoverExpansion"), true).toBool();
-        m_animationDurationMs = std::clamp(
-            m_settings.value(QStringLiteral("behaviour/animationDurationMs"), ExpandAnimationMilliseconds).toInt(),
-            0, 1000);
+        const int savedAnimationDuration = m_settings.value(
+            QStringLiteral("behaviour/animationDurationMs"), ExpandAnimationMilliseconds).toInt();
+        // The previous Normal preset was 220 ms. Migrate that preset to the
+        // new 360 ms default so existing installations get the fuller motion
+        // and still have a matching selection in the speed menu.
+        const int migratedAnimationDuration = savedAnimationDuration == 220
+            ? ExpandAnimationMilliseconds : savedAnimationDuration;
+        m_animationDurationMs = std::clamp(migratedAnimationDuration, 0, 1000);
+        if (m_animationDurationMs != savedAnimationDuration) {
+            m_settings.setValue(QStringLiteral("behaviour/animationDurationMs"),
+                                m_animationDurationMs);
+        }
         m_popupAutoHideSeconds = std::clamp(
             m_settings.value(QStringLiteral("behaviour/popupAutoHideSeconds"), 4).toInt(), 0, 60);
         m_hideWhenCovered = m_settings.value(
