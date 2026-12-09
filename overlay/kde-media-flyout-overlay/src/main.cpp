@@ -1624,7 +1624,6 @@ protected:
         drawArtworkLighting(painter, cardPath, cardRect);
 
         const double expansion = expansionProgress();
-        const double compactness = 1.0 - expansion;
 
         // The expanded artwork column and divider fade in continuously rather
         // than appearing on the first frame above compact height.
