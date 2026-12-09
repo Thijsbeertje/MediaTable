@@ -492,18 +492,31 @@ public:
             m_settings.value(QStringLiteral("appearance/cornerRadius"), 17).toInt(), 8, 28);
         m_hoverExpansionEnabled = m_settings.value(
             QStringLiteral("behaviour/hoverExpansion"), true).toBool();
+        const QString animationDurationKey =
+            QStringLiteral("behaviour/animationDurationMs");
+        const QString animationMigrationKey =
+            QStringLiteral("behaviour/animationSpeedPresetV2Migrated");
+        const bool animationPresetAlreadyMigrated =
+            m_settings.value(animationMigrationKey, false).toBool();
+        const bool hasSavedAnimationDuration = m_settings.contains(animationDurationKey);
         const int savedAnimationDuration = m_settings.value(
-            QStringLiteral("behaviour/animationDurationMs"), ExpandAnimationMilliseconds).toInt();
-        // The previous Normal preset was 220 ms. Migrate that preset to the
-        // new 360 ms default so existing installations get the fuller motion
-        // and still have a matching selection in the speed menu.
-        const int migratedAnimationDuration = savedAnimationDuration == 220
-            ? ExpandAnimationMilliseconds : savedAnimationDuration;
-        m_animationDurationMs = std::clamp(migratedAnimationDuration, 0, 1000);
-        if (m_animationDurationMs != savedAnimationDuration) {
-            m_settings.setValue(QStringLiteral("behaviour/animationDurationMs"),
-                                m_animationDurationMs);
+            animationDurationKey, ExpandAnimationMilliseconds).toInt();
+        int migratedAnimationDuration = savedAnimationDuration;
+        if (!animationPresetAlreadyMigrated) {
+            // Previous presets were Fast=140, Normal=220 and Slow=360 ms.
+            // Map the old Normal and Slow choices to the new timings while
+            // leaving an unset preference at the new 360 ms default.
+            if (hasSavedAnimationDuration && savedAnimationDuration == 220) {
+                migratedAnimationDuration = ExpandAnimationMilliseconds;
+            } else if (hasSavedAnimationDuration && savedAnimationDuration == 360) {
+                migratedAnimationDuration = 520;
+            }
+            m_settings.setValue(animationMigrationKey, true);
+            if (hasSavedAnimationDuration) {
+                m_settings.setValue(animationDurationKey, migratedAnimationDuration);
+            }
         }
+        m_animationDurationMs = std::clamp(migratedAnimationDuration, 0, 1000);
         m_popupAutoHideSeconds = std::clamp(
             m_settings.value(QStringLiteral("behaviour/popupAutoHideSeconds"), 4).toInt(), 0, 60);
         m_hideWhenCovered = m_settings.value(
@@ -2532,7 +2545,12 @@ private:
         const double targetProgress = double(targetHeight - CompactHeight)
             / double(ExpandedHeight - CompactHeight);
         const bool alreadyAnimating = m_heightAnimation.state() == QAbstractAnimation::Running;
-        if (!alreadyAnimating && std::abs(targetProgress - currentProgress) < 0.001) {
+        if (alreadyAnimating) {
+            const double currentAnimationTarget = m_heightAnimation.endValue().toDouble();
+            if (std::abs(targetProgress - currentAnimationTarget) < 0.001) {
+                return;
+            }
+        } else if (std::abs(targetProgress - currentProgress) < 0.001) {
             return;
         }
 
