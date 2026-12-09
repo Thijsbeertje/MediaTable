@@ -63,14 +63,14 @@ constexpr int HotCornerSize = 16; // Separate invisible click target at the prim
 constexpr int CompactHeight = 76;
 constexpr int ExpandedHeight = 164;
 constexpr int HoverCollapseDelayMilliseconds = 160;
-constexpr int ExpandAnimationMilliseconds = 220;
+constexpr int ExpandAnimationMilliseconds = 360;
 constexpr int CompactVinylDiameter = 60;
 constexpr int ExpandedVinylDiameter = 116;
 constexpr int VinylX = 15;
 constexpr int CompactVinylY = 8;
 constexpr int ExpandedVinylY = 17;
-constexpr qreal PlayerSwitchButtonWidth = 20.0;
-constexpr qreal PlayerSwitchButtonRightMargin = 15.0;
+constexpr qreal PlayerSwitchButtonWidth = 22.0;
+constexpr qreal PlayerSwitchButtonRightMargin = 14.0;
 constexpr qreal PlayerSwitchTextGap = 3.0;
 constexpr int SeekDispatchMilliseconds = 55;
 constexpr int PreviewResetMilliseconds = 1500;
@@ -433,7 +433,8 @@ class MediaOverlay final : public QWidget
 public:
     enum class ArtworkMode { Vinyl, Album, Nothing };
     enum class ThemeMode { System, Dark, Light };
-    enum class AccentMode { Artwork, Orange };
+    enum class AccentMode { Artwork, Red };
+    enum class VisualTheme { Classic, Nothing };
 
     explicit MediaOverlay(QWidget *parent = nullptr)
         : QWidget(parent)
@@ -452,10 +453,32 @@ public:
             m_artworkMode = ArtworkMode::Vinyl;
         }
 
+        m_artworkGlowEnabled = m_settings.value(
+            QStringLiteral("appearance/artworkGlow"), true).toBool();
+
+        const QString savedVisualTheme = m_settings.value(
+            QStringLiteral("appearance/visualTheme"), QStringLiteral("nothing")).toString();
+        m_visualTheme = savedVisualTheme.compare(QStringLiteral("classic"), Qt::CaseInsensitive) == 0
+            ? VisualTheme::Classic : VisualTheme::Nothing;
+
+        const bool accentPresetMigrated = m_settings.value(
+            QStringLiteral("appearance/visualThemeAccentPresetApplied"), false).toBool();
+        const QString defaultAccent = m_visualTheme == VisualTheme::Nothing
+            ? QStringLiteral("red") : QStringLiteral("artwork");
         const QString savedAccent = m_settings.value(
-            QStringLiteral("appearance/accentMode"), QStringLiteral("artwork")).toString();
-        m_accentMode = savedAccent.compare(QStringLiteral("orange"), Qt::CaseInsensitive) == 0
-            ? AccentMode::Orange : AccentMode::Artwork;
+            QStringLiteral("appearance/accentMode"), defaultAccent).toString();
+        m_accentMode = (savedAccent.compare(QStringLiteral("red"), Qt::CaseInsensitive) == 0
+            || savedAccent.compare(QStringLiteral("orange"), Qt::CaseInsensitive) == 0)
+            ? AccentMode::Red : AccentMode::Artwork;
+        if (!accentPresetMigrated) {
+            m_accentMode = m_visualTheme == VisualTheme::Nothing
+                ? AccentMode::Red : AccentMode::Artwork;
+            m_settings.setValue(QStringLiteral("appearance/accentMode"),
+                                m_accentMode == AccentMode::Red
+                                    ? QStringLiteral("red") : QStringLiteral("artwork"));
+            m_settings.setValue(QStringLiteral("appearance/visualThemeAccentPresetApplied"), true);
+            m_settings.sync();
+        }
 
         const QString savedTheme = m_settings.value(
             QStringLiteral("appearance/theme"), QStringLiteral("dark")).toString();
@@ -472,9 +495,31 @@ public:
             m_settings.value(QStringLiteral("appearance/cornerRadius"), 17).toInt(), 8, 28);
         m_hoverExpansionEnabled = m_settings.value(
             QStringLiteral("behaviour/hoverExpansion"), true).toBool();
-        m_animationDurationMs = std::clamp(
-            m_settings.value(QStringLiteral("behaviour/animationDurationMs"), ExpandAnimationMilliseconds).toInt(),
-            0, 1000);
+        const QString animationDurationKey =
+            QStringLiteral("behaviour/animationDurationMs");
+        const QString animationMigrationKey =
+            QStringLiteral("behaviour/animationSpeedPresetV2Migrated");
+        const bool animationPresetAlreadyMigrated =
+            m_settings.value(animationMigrationKey, false).toBool();
+        const bool hasSavedAnimationDuration = m_settings.contains(animationDurationKey);
+        const int savedAnimationDuration = m_settings.value(
+            animationDurationKey, ExpandAnimationMilliseconds).toInt();
+        int migratedAnimationDuration = savedAnimationDuration;
+        if (!animationPresetAlreadyMigrated) {
+            // Previous presets were Fast=140, Normal=220 and Slow=360 ms.
+            // Map the old Normal and Slow choices to the new timings while
+            // leaving an unset preference at the new 360 ms default.
+            if (hasSavedAnimationDuration && savedAnimationDuration == 220) {
+                migratedAnimationDuration = ExpandAnimationMilliseconds;
+            } else if (hasSavedAnimationDuration && savedAnimationDuration == 360) {
+                migratedAnimationDuration = 520;
+            }
+            m_settings.setValue(animationMigrationKey, true);
+            if (hasSavedAnimationDuration) {
+                m_settings.setValue(animationDurationKey, migratedAnimationDuration);
+            }
+        }
+        m_animationDurationMs = std::clamp(migratedAnimationDuration, 0, 1000);
         m_popupAutoHideSeconds = std::clamp(
             m_settings.value(QStringLiteral("behaviour/popupAutoHideSeconds"), 4).toInt(), 0, 60);
         m_hideWhenCovered = m_settings.value(
@@ -492,7 +537,7 @@ public:
         m_hoverCollapseTimer.setSingleShot(true);
         m_hoverCollapseTimer.setInterval(HoverCollapseDelayMilliseconds);
         QObject::connect(&m_hoverCollapseTimer, &QTimer::timeout, this, [this] {
-            if (!m_desktopForcedOpen && m_hoverExpansionEnabled) {
+            if (!m_settingsMenuOpen && !m_desktopForcedOpen && m_hoverExpansionEnabled) {
                 animateToHeight(CompactHeight);
             }
         });
@@ -504,7 +549,7 @@ public:
         m_popupAutoHideTimer.setSingleShot(true);
         m_popupAutoHideTimer.setInterval(m_popupAutoHideSeconds * 1000);
         QObject::connect(&m_popupAutoHideTimer, &QTimer::timeout, this, [this] {
-            if (!m_userPopupActive || m_desktopForcedOpen) {
+            if (m_settingsMenuOpen || !m_userPopupActive || m_desktopForcedOpen) {
                 return;
             }
 
@@ -602,7 +647,7 @@ public:
         m_heightAnimation.setEasingCurve(QEasingCurve::OutCubic);
         QObject::connect(&m_heightAnimation, &QVariantAnimation::valueChanged,
                          this, [this](const QVariant &value) {
-            setCardHeight(value.toInt());
+            setCardExpansionProgress(value.toDouble());
         });
 
         // At one revolution per minute, 24 FPS is visually smooth while avoiding
@@ -640,6 +685,9 @@ public:
             m_hotCornerOnly = false;
             m_waitForPointerMovementBeforeExpand = false;
             resize(CardWidth, std::max(height(), CompactHeight));
+            m_expansionProgress = std::clamp(
+                double(height() - CompactHeight) / double(ExpandedHeight - CompactHeight),
+                0.0, 1.0);
             syncLayerSurfaceGeometry();
             show();
             raise();
@@ -751,6 +799,19 @@ public:
         update();
     }
 
+    void setArtworkGlowEnabled(bool enabled)
+    {
+        if (m_artworkGlowEnabled == enabled) {
+            return;
+        }
+
+        m_artworkGlowEnabled = enabled;
+        m_settings.setValue(QStringLiteral("appearance/artworkGlow"), enabled);
+        m_settings.sync();
+        animateAmbientLighting(m_state.isPlaying());
+        update();
+    }
+
     bool usesLightAppearance() const
     {
         if (m_themeMode == ThemeMode::Light) {
@@ -764,45 +825,68 @@ public:
 
     QColor accentColor() const
     {
-        return m_accentMode == AccentMode::Orange ? QColor(215, 25, 33) : m_artworkAccent;
+        return m_accentMode == AccentMode::Red ? QColor(215, 25, 33) : m_artworkAccent;
     }
 
     QColor cardBackgroundColor() const
     {
         const int alpha = qRound(255.0 * double(m_backgroundOpacity) / 100.0);
-        return usesLightAppearance() ? QColor(247, 249, 253, alpha)
-                                     : QColor(25, 28, 41, alpha);
+        if (m_visualTheme == VisualTheme::Classic) {
+            return usesLightAppearance() ? QColor(247, 249, 253, alpha)
+                                          : QColor(25, 28, 41, alpha);
+        }
+        return usesLightAppearance() ? QColor(250, 250, 250, alpha)
+                                     : QColor(10, 10, 10, alpha);
     }
 
     QColor cardOutlineColor() const
     {
-        return usesLightAppearance() ? QColor(154, 164, 181, 125)
-                                     : QColor(91, 103, 128, 115);
+        if (m_visualTheme == VisualTheme::Classic) {
+            return usesLightAppearance() ? QColor(154, 164, 181, 125)
+                                          : QColor(91, 103, 128, 115);
+        }
+        return usesLightAppearance() ? QColor(0, 0, 0, 55)
+                                     : QColor(255, 255, 255, 55);
     }
 
     QColor primaryTextColor() const
     {
-        return usesLightAppearance() ? QColor(28, 32, 41) : QColor(245, 247, 252);
+        if (m_visualTheme == VisualTheme::Classic) {
+            return usesLightAppearance() ? QColor(28, 32, 41) : QColor(245, 247, 252);
+        }
+        return usesLightAppearance() ? QColor(12, 12, 12) : QColor(250, 250, 250);
     }
 
     QColor secondaryTextColor() const
     {
-        return usesLightAppearance() ? QColor(76, 84, 99) : QColor(174, 186, 209);
+        if (m_visualTheme == VisualTheme::Classic) {
+            return usesLightAppearance() ? QColor(76, 84, 99) : QColor(174, 186, 209);
+        }
+        return usesLightAppearance() ? QColor(85, 85, 85) : QColor(177, 179, 179);
     }
 
     QColor mutedTextColor() const
     {
-        return usesLightAppearance() ? QColor(103, 112, 128) : QColor(157, 169, 193);
+        if (m_visualTheme == VisualTheme::Classic) {
+            return usesLightAppearance() ? QColor(103, 112, 128) : QColor(157, 169, 193);
+        }
+        return usesLightAppearance() ? QColor(120, 120, 120) : QColor(145, 145, 145);
     }
 
     QColor identityTextColor() const
     {
-        return usesLightAppearance() ? QColor(92, 102, 119) : QColor(171, 185, 211);
+        if (m_visualTheme == VisualTheme::Classic) {
+            return usesLightAppearance() ? QColor(92, 102, 119) : QColor(171, 185, 211);
+        }
+        return usesLightAppearance() ? QColor(90, 90, 90) : QColor(177, 179, 179);
     }
 
     QColor progressTrackColor() const
     {
-        return usesLightAppearance() ? QColor(204, 210, 220) : QColor(61, 68, 88);
+        if (m_visualTheme == VisualTheme::Classic) {
+            return usesLightAppearance() ? QColor(204, 210, 220) : QColor(61, 68, 88);
+        }
+        return usesLightAppearance() ? QColor(215, 215, 215) : QColor(65, 65, 65);
     }
 
     QColor enabledControlColor() const
@@ -813,6 +897,22 @@ public:
     QColor disabledControlColor() const
     {
         return usesLightAppearance() ? QColor(164, 171, 184) : QColor(103, 111, 130);
+    }
+
+    void setVisualTheme(VisualTheme theme)
+    {
+        if (m_visualTheme != theme) {
+            m_visualTheme = theme;
+            m_settings.setValue(QStringLiteral("appearance/visualTheme"),
+                                theme == VisualTheme::Classic ? QStringLiteral("classic")
+                                                              : QStringLiteral("nothing"));
+            m_settings.sync();
+        }
+
+        // Each visual theme has a matching accent preset. The Appearance menu
+        // still allows the user to intentionally override it afterward.
+        setAccentMode(theme == VisualTheme::Nothing ? AccentMode::Red : AccentMode::Artwork);
+        update();
     }
 
     void setAccentMode(AccentMode mode)
@@ -831,8 +931,8 @@ public:
             m_artworkAccent = QColor(215, 25, 33);
         }
         m_settings.setValue(QStringLiteral("appearance/accentMode"),
-                            m_accentMode == AccentMode::Orange
-                                ? QStringLiteral("orange") : QStringLiteral("artwork"));
+                            m_accentMode == AccentMode::Red
+                                ? QStringLiteral("red") : QStringLiteral("artwork"));
         m_settings.sync();
         update();
     }
@@ -867,6 +967,9 @@ public:
     void startPopupAutoHideTimer()
     {
         m_popupAutoHideTimer.stop();
+        if (m_settingsMenuOpen) {
+            return;
+        }
         if (m_popupAutoHideSeconds > 0) {
             m_popupAutoHideTimer.setInterval(m_popupAutoHideSeconds * 1000);
             m_popupAutoHideTimer.start();
@@ -928,8 +1031,10 @@ public:
 
     void resetSettings()
     {
+        setVisualTheme(VisualTheme::Nothing);
         setArtworkMode(ArtworkMode::Vinyl);
-        setAccentMode(AccentMode::Artwork);
+        setArtworkGlowEnabled(true);
+        setAccentMode(AccentMode::Red);
         setThemeMode(ThemeMode::Dark);
         setBackgroundOpacity(96);
         setCornerRadius(17);
@@ -977,6 +1082,21 @@ public:
         addArtworkChoice(QStringLiteral("Album"), ArtworkMode::Album);
         addArtworkChoice(QStringLiteral("Nothing"), ArtworkMode::Nothing);
 
+        QMenu *visualThemeMenu = menu.addMenu(QStringLiteral("Theme"));
+        QActionGroup visualThemeGroup(visualThemeMenu);
+        visualThemeGroup.setExclusive(true);
+        const auto addVisualThemeChoice = [&](const QString &label, VisualTheme theme) {
+            QAction *action = visualThemeMenu->addAction(label);
+            action->setCheckable(true);
+            action->setChecked(m_visualTheme == theme);
+            visualThemeGroup.addAction(action);
+            QObject::connect(action, &QAction::triggered, &menu, [this, theme] {
+                setVisualTheme(theme);
+            });
+        };
+        addVisualThemeChoice(QStringLiteral("Nothing-inspired"), VisualTheme::Nothing);
+        addVisualThemeChoice(QStringLiteral("Original MediaTable"), VisualTheme::Classic);
+
         QMenu *appearanceMenu = menu.addMenu(QStringLiteral("Appearance"));
         QMenu *accentMenu = appearanceMenu->addMenu(QStringLiteral("Accent colour"));
         QActionGroup accentGroup(accentMenu);
@@ -991,9 +1111,17 @@ public:
             });
         };
         addAccentChoice(QStringLiteral("Artwork colours"), AccentMode::Artwork);
-        addAccentChoice(QStringLiteral("Nothing Red"), AccentMode::Orange);
+        addAccentChoice(QStringLiteral("Nothing Red"), AccentMode::Red);
 
-        QMenu *themeMenu = appearanceMenu->addMenu(QStringLiteral("Theme"));
+        QAction *artworkGlowAction = appearanceMenu->addAction(
+            QStringLiteral("Artwork glow"));
+        artworkGlowAction->setCheckable(true);
+        artworkGlowAction->setChecked(m_artworkGlowEnabled);
+        QObject::connect(artworkGlowAction, &QAction::toggled, &menu, [this](bool enabled) {
+            setArtworkGlowEnabled(enabled);
+        });
+
+        QMenu *themeMenu = appearanceMenu->addMenu(QStringLiteral("Colour scheme"));
         QActionGroup themeGroup(themeMenu);
         themeGroup.setExclusive(true);
         const auto addThemeChoice = [&](const QString &label, ThemeMode mode) {
@@ -1047,7 +1175,7 @@ public:
         QActionGroup animationGroup(animationMenu);
         animationGroup.setExclusive(true);
         const std::array<std::pair<const char *, int>, 4> animationChoices{{
-            {"Instant", 0}, {"Fast", 140}, {"Normal", ExpandAnimationMilliseconds}, {"Slow", 360}
+            {"Instant", 0}, {"Fast", 180}, {"Normal", ExpandAnimationMilliseconds}, {"Slow", 520}
         }};
         for (const auto &[label, milliseconds] : animationChoices) {
             QAction *action = animationMenu->addAction(QString::fromLatin1(label));
@@ -1090,7 +1218,32 @@ public:
             resetSettings();
         });
 
+        // Opening settings is still active interaction with MediaTable, even
+        // when the menu itself is positioned outside the card. Pause both
+        // dismissal timers for the full nested menu event loop.
+        m_settingsMenuOpen = true;
+        m_hoverCollapseTimer.stop();
+        m_popupAutoHideTimer.stop();
         menu.exec(globalPosition);
+        m_settingsMenuOpen = false;
+
+        // Resume normal hover/auto-hide behaviour only after the menu closes.
+        // If the pointer is back over the card, keep it open and expanded.
+        if (!m_hotCornerOnly && m_userPopupActive && !m_desktopForcedOpen) {
+            const bool pointerOverCard = rect().contains(mapFromGlobal(QCursor::pos()));
+            if (pointerOverCard) {
+                m_hoverCollapseTimer.stop();
+                m_popupAutoHideTimer.stop();
+                if (m_hoverExpansionEnabled) {
+                    animateToHeight(ExpandedHeight);
+                }
+            } else {
+                if (m_hoverExpansionEnabled) {
+                    m_hoverCollapseTimer.start();
+                }
+                startPopupAutoHideTimer();
+            }
+        }
     }
 
     void setPlayerState(const PlayerState &state)
@@ -1311,6 +1464,9 @@ public:
         }
 
         resize(CardWidth, std::max(height(), CompactHeight));
+        m_expansionProgress = std::clamp(
+            double(height() - CompactHeight) / double(ExpandedHeight - CompactHeight),
+            0.0, 1.0);
         syncLayerSurfaceGeometry();
         show();
         raise();
@@ -1390,7 +1546,7 @@ public:
 protected:
     void enterEvent(QEnterEvent *event) override
     {
-        if (!m_hotCornerOnly && !m_waitForPointerMovementBeforeExpand) {
+        if (!m_settingsMenuOpen && !m_hotCornerOnly && !m_waitForPointerMovementBeforeExpand) {
             m_hoverCollapseTimer.stop();
             m_popupAutoHideTimer.stop();
             if (m_hoverExpansionEnabled) {
@@ -1402,7 +1558,7 @@ protected:
 
     void leaveEvent(QEvent *event) override
     {
-        if (!m_hotCornerOnly && !m_desktopForcedOpen) {
+        if (!m_settingsMenuOpen && !m_hotCornerOnly && !m_desktopForcedOpen) {
             if (m_hoverExpansionEnabled) {
                 m_hoverCollapseTimer.start();
             }
@@ -1442,111 +1598,278 @@ protected:
 
         const QRectF cardRect(0.5, 0.5, width() - 1.0, height() - 1.0);
         QPainterPath cardPath;
-        cardPath.addRoundedRect(cardRect, m_cornerRadius, m_cornerRadius);
+        cardPath.addRoundedRect(cardRect, 13.0, 13.0);
         painter.fillPath(cardPath, cardBackgroundColor());
         painter.setBrush(Qt::NoBrush);
         painter.setPen(QPen(cardOutlineColor(), 0.8));
         painter.drawPath(cardPath);
+
+        if (m_visualTheme == VisualTheme::Nothing) {
+            drawSubtleBackgroundPattern(painter, cardPath);
+        }
+
+        if (m_visualTheme == VisualTheme::Classic) {
+            painter.save();
+            painter.setOpacity(m_contentOpacity);
+            drawArtworkLighting(painter, cardPath, cardRect);
+            if (m_artworkMode == ArtworkMode::Vinyl) drawVinyl(painter);
+            else if (m_artworkMode == ArtworkMode::Album) drawAlbumArtwork(painter);
+            const double expansion = expansionProgress();
+            const double textX = m_artworkMode == ArtworkMode::Nothing ? 18.0 : 84.0 + 61.0 * expansion;
+            const double titleY = 17.0 + 26.0 * expansion;
+            const double artistY = 43.0 + 32.0 * expansion;
+            const double textWidth = CardWidth - textX - 15.0;
+            if (expansion > 0.02) {
+                painter.save();
+                painter.setOpacity(expansion * m_contentOpacity);
+                QFont identityFont = font();
+                identityFont.setPixelSize(11);
+                painter.setFont(identityFont);
+                painter.setPen(identityTextColor());
+                painter.drawText(playerIdentityTextRect(), Qt::AlignVCenter | Qt::AlignLeft,
+                                 displayedPlayerIdentity(identityFont));
+                if (m_hasMultiplePlayers) drawPlayerSwitchButton(painter);
+                painter.restore();
+            }
+            QFont titleFont = font();
+            titleFont.setPixelSize(16);
+            titleFont.setWeight(QFont::DemiBold);
+            painter.setFont(titleFont);
+            painter.setPen(primaryTextColor());
+            painter.drawText(QRectF(textX, titleY, textWidth, 26),
+                Qt::AlignVCenter | Qt::AlignLeft,
+                QFontMetrics(titleFont).elidedText(m_state.title, Qt::ElideRight, int(textWidth)));
+            QFont artistFont = font();
+            artistFont.setPixelSize(12);
+            painter.setFont(artistFont);
+            painter.setPen(secondaryTextColor());
+            painter.drawText(QRectF(textX, artistY, textWidth, 19),
+                Qt::AlignVCenter | Qt::AlignLeft,
+                QFontMetrics(artistFont).elidedText(m_state.artist, Qt::ElideRight, int(textWidth)));
+            if (height() > CompactHeight + 2) {
+                const auto controlRects = mediaControlRects();
+                drawPrevious(painter, controlRects[0], m_state.canGoPrevious);
+                drawPlayPause(painter, controlRects[1],
+                              m_state.isPlaying(), m_state.canPause || m_state.canPlay);
+                drawNext(painter, controlRects[2], m_state.canGoNext);
+                const qint64 pos = estimatedPositionUsec();
+                QFont timeFont = font();
+                timeFont.setPixelSize(10);
+                painter.setFont(timeFont);
+                painter.setPen(mutedTextColor());
+                painter.drawText(QRectF(15, 135, 75, 12), Qt::AlignLeft | Qt::AlignVCenter, formatTrackTime(pos));
+                painter.drawText(QRectF(CardWidth - 90, 135, 75, 12), Qt::AlignRight | Qt::AlignVCenter,
+                    m_state.lengthUsec > 0 ? formatTrackTime(m_state.lengthUsec) : QStringLiteral("--:--"));
+                const QRectF bar(15, 153, CardWidth - 30, 3);
+                painter.setPen(Qt::NoPen);
+                painter.setBrush(progressTrackColor());
+                painter.drawRoundedRect(bar, 1.5, 1.5);
+                const double total = m_state.lengthUsec > 0 ? double(m_state.lengthUsec) : 0.0;
+                const double fraction = total > 0.0 ? std::clamp(double(pos) / total, 0.0, 1.0) : 0.0;
+                QRectF fill = bar;
+                fill.setWidth(bar.width() * fraction);
+                painter.setBrush(progressBarAccentColor());
+                painter.drawRoundedRect(fill, 1.5, 1.5);
+            }
+            painter.restore();
+            return;
+        }
+
         painter.save();
+        painter.setClipPath(cardPath);
         painter.setOpacity(m_contentOpacity);
         drawArtworkLighting(painter, cardPath, cardRect);
 
-        // Artwork is user-selectable. Vinyl remains the default and keeps its
-        // interactive scrub behaviour; Album shows a static cover; Nothing
-        // reclaims the artwork column for a wider text layout.
+        const double expansion = expansionProgress();
+        const bool hasArtworkColumn = m_artworkMode != ArtworkMode::Nothing;
+
+        // The artwork divider exists only while an artwork column is present.
+        if (hasArtworkColumn && expansion > 0.001) {
+            painter.save();
+            painter.setOpacity(painter.opacity() * expansion);
+            painter.setPen(QPen(usesLightAppearance() ? QColor(0, 0, 0, 48)
+                                                       : QColor(255, 255, 255, 48), 0.8));
+            painter.drawLine(QPointF(144, 18), QPointF(144, 146));
+            painter.restore();
+        }
+
+        QFont micro = font();
+        micro.setFamily(QStringLiteral("monospace"));
+        micro.setPixelSize(11);
+        micro.setWeight(QFont::DemiBold);
+        micro.setLetterSpacing(QFont::AbsoluteSpacing, 1.35);
+        QColor microColor = identityTextColor();
+        microColor.setAlpha(245);
+        painter.setFont(micro);
+
+        // One label transforms from the compact MT / 01 identifier into
+        // the active media source. Both strings share one interpolated text box,
+        // so they cross-dissolve in place rather than appearing as two labels.
+        const QRectF identityBounds = playerIdentityTextRect();
+        const QRectF compactSourceRect = hasArtworkColumn
+            ? QRectF(89, 10, 100, 10)
+            : QRectF(18, 10, identityBounds.width(), 10);
+        const QRectF expandedSourceRect = hasArtworkColumn
+            ? QRectF(156, 14, 168, 22)
+            : QRectF(18, 14, identityBounds.width(), 22);
+        const QRectF sourceMorphRect(
+            compactSourceRect.x()
+                + (expandedSourceRect.x() - compactSourceRect.x()) * expansion,
+            compactSourceRect.y()
+                + (expandedSourceRect.y() - compactSourceRect.y()) * expansion,
+            compactSourceRect.width()
+                + (expandedSourceRect.width() - compactSourceRect.width()) * expansion,
+            compactSourceRect.height()
+                + (expandedSourceRect.height() - compactSourceRect.height()) * expansion);
+
+        const double morphInput = std::clamp((expansion - 0.10) / 0.72, 0.0, 1.0);
+        const double sourceMorph = morphInput * morphInput * (3.0 - 2.0 * morphInput);
+        const QString sourceIdentity = displayedPlayerIdentity(micro).toUpper();
+
+        painter.save();
+        painter.setPen(microColor);
+        if (sourceMorph < 1.0) {
+            painter.save();
+            painter.setOpacity(painter.opacity() * (1.0 - sourceMorph));
+            painter.drawText(sourceMorphRect, Qt::AlignLeft | Qt::AlignVCenter,
+                             QStringLiteral("MT / 01"));
+            painter.restore();
+        }
+        if (sourceMorph > 0.0) {
+            painter.save();
+            painter.setOpacity(painter.opacity() * sourceMorph);
+            drawDotMatrixText(painter, sourceIdentity,
+                              sourceMorphRect, micro, microColor);
+            painter.restore();
+        }
+
+        // The red source marker follows the transforming label.
+        if (sourceMorph > 0.001) {
+            painter.save();
+            painter.setOpacity(painter.opacity() * sourceMorph);
+            const qreal sourceMarkerX = hasArtworkColumn
+                ? 83.0 + 67.0 * expansion : 10.0;
+            const qreal sourceMarkerY = hasArtworkColumn
+                ? 10.0 + 10.0 * expansion : 10.0 + 4.0 * expansion;
+            painter.setPen(QPen(accentColor(), 2.0));
+            painter.drawLine(QPointF(sourceMarkerX, sourceMarkerY),
+                             QPointF(sourceMarkerX, sourceMarkerY + 9.0));
+            painter.restore();
+        }
+        painter.restore();
+
+        // Keep the source-switch control independent from the text morph. This
+        // lets it fade in with the expanded card even while the source label is
+        // still transforming, and keeps its visual position matched to its hitbox.
+        if (m_hasMultiplePlayers && expansion > 0.02) {
+            painter.save();
+            painter.setOpacity(painter.opacity() * expansion);
+            drawPlayerSwitchButton(painter);
+            painter.restore();
+        }
+
         if (m_artworkMode == ArtworkMode::Vinyl) {
             drawVinyl(painter);
         } else if (m_artworkMode == ArtworkMode::Album) {
             drawAlbumArtwork(painter);
         }
 
-        const double expansion = expansionProgress();
-        const double textX = m_artworkMode == ArtworkMode::Nothing
-            ? 18.0 : 84.0 + (145.0 - 84.0) * expansion;
-        const double titleY = 17.0 + (43.0 - 17.0) * expansion;
-        const double artistY = 43.0 + (75.0 - 43.0) * expansion;
-        const double textWidth = CardWidth - textX - 15.0;
-
-        // In expanded mode the player name occupies the small header line,
-        // matching the original full-size media card layout.
-        if (expansion > 0.02) {
-            painter.save();
-            painter.setOpacity(expansion * m_contentOpacity);
-            QFont identityFont = font();
-            identityFont.setPixelSize(11);
-            painter.setFont(identityFont);
-            painter.setPen(identityTextColor());
-            const QRectF identityRect = playerIdentityTextRect();
-            const QString identity = displayedPlayerIdentity(identityFont);
-            painter.drawText(identityRect, Qt::AlignVCenter | Qt::AlignLeft, identity);
-            if (m_hasMultiplePlayers) {
-                drawPlayerSwitchButton(painter);
-            }
-            painter.restore();
-        }
-
+        // Text follows a continuous path from compact to expanded placement.
+        const qreal textX = hasArtworkColumn ? 89.0 + 67.0 * expansion : 18.0;
+        const qreal textWidth = CardWidth - textX - (hasArtworkColumn ? 18.0 : 15.0);
+        const qreal titleY = hasArtworkColumn
+            ? 23.0 + 20.0 * expansion : 17.0 + 26.0 * expansion;
+        const qreal artistY = hasArtworkColumn
+            ? 47.0 + 23.0 * expansion : 43.0 + 32.0 * expansion;
         QFont titleFont = font();
-        titleFont.setPixelSize(16);
+        titleFont.setFamily(QStringLiteral("sans-serif"));
+        titleFont.setPixelSize(qRound(16.0 + 3.0 * expansion));
         titleFont.setWeight(QFont::DemiBold);
         painter.setFont(titleFont);
         painter.setPen(primaryTextColor());
         const QString title = QFontMetrics(titleFont).elidedText(
             m_state.title, Qt::ElideRight, int(textWidth));
-        painter.drawText(QRectF(textX, titleY, textWidth, 26),
+        painter.drawText(QRectF(textX, titleY, textWidth, 27),
                          Qt::AlignVCenter | Qt::AlignLeft, title);
 
         QFont artistFont = font();
+        artistFont.setFamily(QStringLiteral("sans-serif"));
         artistFont.setPixelSize(12);
         painter.setFont(artistFont);
         painter.setPen(secondaryTextColor());
         const QString artist = QFontMetrics(artistFont).elidedText(
             m_state.artist, Qt::ElideRight, int(textWidth));
-        painter.drawText(QRectF(textX, artistY, textWidth, 19),
+        painter.drawText(QRectF(textX, artistY, textWidth, 18),
                          Qt::AlignVCenter | Qt::AlignLeft, artist);
 
+        // Controls, timestamps and the timeline rise into view with the card.
+        if (expansion > 0.001) {
+            painter.save();
+            painter.setOpacity(painter.opacity() * expansion);
+            painter.setPen(QPen(usesLightAppearance() ? QColor(0, 0, 0, 28)
+                                                       : QColor(255, 255, 255, 30), 0.7));
+            if (hasArtworkColumn) {
+                painter.drawLine(QPointF(156, 94), QPointF(CardWidth - 18, 94));
+            }
+            const auto controlRects = mediaControlRects();
+            drawPrevious(painter, controlRects[0], m_state.canGoPrevious);
+            drawPlayPause(painter, controlRects[1],
+                          m_state.isPlaying(), m_state.canPause || m_state.canPlay);
+            drawNext(painter, controlRects[2], m_state.canGoNext);
 
-        // The extra content is simply clipped until the card animates downward.
-        if (height() <= CompactHeight + 2) {
+            const qint64 currentPositionUsec = estimatedPositionUsec();
+            const QString elapsedText = formatTrackTime(currentPositionUsec);
+            const QString durationText = m_state.lengthUsec > 0
+                ? formatTrackTime(m_state.lengthUsec) : QStringLiteral("--:--");
+            QFont timeFont = font();
+            timeFont.setFamily(QStringLiteral("monospace"));
+            timeFont.setPixelSize(9);
+            painter.setFont(timeFont);
+            painter.setPen(mutedTextColor());
+            const qreal timeLabelY = hasArtworkColumn ? 139.0 : 135.0;
+            painter.drawText(QRectF(15, timeLabelY, 75, 12), Qt::AlignLeft | Qt::AlignVCenter,
+                             elapsedText);
+            painter.drawText(QRectF(CardWidth - 90, timeLabelY, 75, 12),
+                             Qt::AlignRight | Qt::AlignVCenter, durationText);
+
+            const QRectF progressRect(18, 153, CardWidth - 36, 2.5);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(progressTrackColor());
+            painter.drawRect(progressRect);
+            const double totalSeconds = m_state.lengthUsec > 0
+                ? double(m_state.lengthUsec) / 1000000.0 : 0.0;
+            const double currentSeconds = double(currentPositionUsec) / 1000000.0;
+            const double fraction = totalSeconds > 0.0
+                ? std::clamp(currentSeconds / totalSeconds, 0.0, 1.0) : 0.0;
+            QRectF filledProgress = progressRect;
+            filledProgress.setWidth(progressRect.width() * fraction);
+            painter.setBrush(progressBarAccentColor());
+            painter.drawRect(filledProgress);
+
+            painter.setPen(QPen(accentColor(), 2.0));
+            painter.drawLine(QPointF(CardWidth - 9, 17), QPointF(CardWidth - 9, 31));
             painter.restore();
-            return;
         }
 
-        const double controlShift = 56.0 * expansion;
-        drawPrevious(painter, QRectF(116 + controlShift, 94, 42, 38), m_state.canGoPrevious);
-        drawPlayPause(painter, QRectF(162 + controlShift, 94, 42, 38),
-                      m_state.isPlaying(), m_state.canPause || m_state.canPlay);
-        drawNext(painter, QRectF(208 + controlShift, 94, 42, 38), m_state.canGoNext);
-
-        const qint64 currentPositionUsec = estimatedPositionUsec();
-        const QString elapsedText = formatTrackTime(currentPositionUsec);
-        const QString durationText = m_state.lengthUsec > 0
-            ? formatTrackTime(m_state.lengthUsec) : QStringLiteral("--:--");
-
-        // Numeric elapsed and total times sit above the existing seek bar.
-        // Keeping the readout here preserves the vinyl as the main visual focus.
-        QFont timeFont = font();
-        timeFont.setPixelSize(10);
-        painter.setFont(timeFont);
-        painter.setPen(mutedTextColor());
-        painter.drawText(QRectF(15, 135, 75, 12), Qt::AlignLeft | Qt::AlignVCenter,
-                         elapsedText);
-        painter.drawText(QRectF(CardWidth - 90, 135, 75, 12),
-                         Qt::AlignRight | Qt::AlignVCenter, durationText);
-
-        const QRectF progressRect(15, 153, CardWidth - 30, 3);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(progressTrackColor());
-        painter.drawRoundedRect(progressRect, 1.5, 1.5);
-
-        const double totalSeconds = m_state.lengthUsec > 0
-            ? double(m_state.lengthUsec) / 1000000.0 : 0.0;
-        const double currentSeconds = double(currentPositionUsec) / 1000000.0;
-        const double fraction = totalSeconds > 0.0
-            ? std::clamp(currentSeconds / totalSeconds, 0.0, 1.0) : 0.0;
-        QRectF filledProgress = progressRect;
-        filledProgress.setWidth(progressRect.width() * fraction);
-        painter.setBrush(progressBarAccentColor());
-        painter.drawRoundedRect(filledProgress, 1.5, 1.5);
+        // The fixed registration corner belongs to the expanded vinyl.
+        // Fade it away as the card collapses so it does not float beside the
+        // smaller record in the compact preview.
+        if (hasArtworkColumn) {
+            constexpr qreal vinylRingOutset = 5.1;
+            const QPointF vinylTopLeft(
+                VinylX - vinylRingOutset,
+                ExpandedVinylY - vinylRingOutset);
+            constexpr qreal registrationCornerLength = 8.0;
+            painter.save();
+            painter.setOpacity(painter.opacity() * expansion);
+            painter.setPen(QPen(mutedTextColor(), 0.7, Qt::SolidLine,
+                                Qt::SquareCap, Qt::MiterJoin));
+            painter.drawLine(vinylTopLeft,
+                             vinylTopLeft + QPointF(registrationCornerLength, 0.0));
+            painter.drawLine(vinylTopLeft,
+                             vinylTopLeft + QPointF(0.0, registrationCornerLength));
+            painter.restore();
+        }
         painter.restore();
     }
 
@@ -1595,14 +1918,15 @@ protected:
         }
 
         const bool overVinyl = isOverVinyl(point);
-        const double controlShift = 56.0 * expansionProgress();
+        const auto controlRects = mediaControlRects();
         const bool overPlayerSwitch = m_hasMultiplePlayers
             && playerSwitchButtonRect().contains(point);
         const bool overButton = overPlayerSwitch
-            || (height() > CompactHeight
-                && (QRectF(116 + controlShift, 94, 42, 38).contains(point)
-                    || QRectF(162 + controlShift, 94, 42, 38).contains(point)
-                    || QRectF(208 + controlShift, 94, 42, 38).contains(point)));
+            || (height() > CompactHeight + 2
+                && std::any_of(controlRects.cbegin(), controlRects.cend(),
+                               [&point](const QRectF &controlRect) {
+                    return controlRect.contains(point);
+                }));
         setCursor(overVinyl && m_state.canSeek
                       ? Qt::OpenHandCursor
                       : (overButton ? Qt::PointingHandCursor : Qt::ArrowCursor));
@@ -1658,15 +1982,22 @@ protected:
             return;
         }
 
-        if (point.y() >= CompactHeight && point.y() <= ExpandedHeight) {
-            const double controlShift = 56.0 * expansionProgress();
-            if (QRectF(116 + controlShift, 94, 42, 38).contains(point) && m_state.canGoPrevious) {
+        if (height() > CompactHeight + 2) {
+            const auto controlRects = mediaControlRects();
+            if (controlRects[0].contains(point) && m_state.canGoPrevious) {
                 invokeControl(QStringLiteral("Previous"));
-            } else if (QRectF(162 + controlShift, 94, 42, 38).contains(point)
-                       && (m_state.canPause || m_state.canPlay)) {
+                event->accept();
+                return;
+            }
+            if (controlRects[1].contains(point) && (m_state.canPause || m_state.canPlay)) {
                 invokeControl(QStringLiteral("PlayPause"));
-            } else if (QRectF(208 + controlShift, 94, 42, 38).contains(point) && m_state.canGoNext) {
+                event->accept();
+                return;
+            }
+            if (controlRects[2].contains(point) && m_state.canGoNext) {
                 invokeControl(QStringLiteral("Next"));
+                event->accept();
+                return;
             }
         }
         event->accept();
@@ -1718,19 +2049,42 @@ protected:
     }
 
 private:
+    std::array<QRectF, 3> mediaControlRects() const
+    {
+        if (m_visualTheme == VisualTheme::Classic
+            || m_artworkMode == ArtworkMode::Nothing) {
+            const double shift = 56.0 * expansionProgress();
+            return {{
+                QRectF(116.0 + shift, 94.0, 42.0, 38.0),
+                QRectF(162.0 + shift, 94.0, 42.0, 38.0),
+                QRectF(208.0 + shift, 94.0, 42.0, 38.0)
+            }};
+        }
+
+        return {{
+            QRectF(151.0, 99.0, 38.0, 34.0),
+            QRectF(195.0, 99.0, 38.0, 34.0),
+            QRectF(239.0, 99.0, 38.0, 34.0)
+        }};
+    }
+
     QRectF playerIdentityTextRect() const
     {
         const double expansion = expansionProgress();
-        const double textX = m_artworkMode == ArtworkMode::Nothing
-            ? 18.0 : 84.0 + (145.0 - 84.0) * expansion;
-        const double availableWidth = CardWidth - textX - 15.0;
+        const bool fullWidthLayout = m_visualTheme == VisualTheme::Classic
+            || m_artworkMode == ArtworkMode::Nothing;
+        const double textX = fullWidthLayout
+            ? (m_artworkMode == ArtworkMode::Nothing ? 18.0 : 84.0 + 61.0 * expansion)
+            : 156.0;
+        const double availableWidth = CardWidth - textX
+            - (fullWidthLayout ? 15.0 : 18.0);
         // Reserve a fixed slot at the far-right edge for the source-switch
         // chevron. The identity label truncates before this slot instead of
         // pushing the button along with the end of the label.
         const double switchReserve = m_hasMultiplePlayers
             ? PlayerSwitchButtonWidth + PlayerSwitchTextGap : 0.0;
-        return QRectF(textX, 16.0,
-                      std::max(0.0, availableWidth - switchReserve), 22.0);
+        return QRectF(textX, 15.0,
+                      std::max(0.0, availableWidth - switchReserve), 15.0);
     }
 
     QString displayedPlayerIdentity(const QFont &identityFont) const
@@ -1746,12 +2100,24 @@ private:
             return {};
         }
 
-        // Keep the switch chevron anchored to the card's right edge. Its
-        // position is independent of the source name length, and the identity
-        // text rectangle above reserves space so the two never overlap.
+        // Keep the switch chevron anchored to the card's right edge, but
+        // align its centre with the red source marker in the Nothing theme.
+        // Derive the marker position from the same layout interpolation used
+        // by the painter so the drawn chevron and its hitbox stay together.
+        qreal buttonTop = 16.0;
+        if (m_visualTheme == VisualTheme::Nothing) {
+            const double expansion = expansionProgress();
+            const bool hasArtworkColumn = m_artworkMode != ArtworkMode::Nothing;
+            const qreal sourceMarkerY = hasArtworkColumn
+                ? 10.0 + 10.0 * expansion : 10.0 + 4.0 * expansion;
+            constexpr qreal sourceMarkerHeight = 9.0;
+            constexpr qreal switchButtonHeight = 22.0;
+            buttonTop = sourceMarkerY
+                + (sourceMarkerHeight - switchButtonHeight) / 2.0;
+        }
         return QRectF(CardWidth - PlayerSwitchButtonRightMargin
                           - PlayerSwitchButtonWidth,
-                      16.0, PlayerSwitchButtonWidth, 22.0);
+                      buttonTop, PlayerSwitchButtonWidth, 22.0);
     }
 
     void drawPlayerSwitchButton(QPainter &painter)
@@ -1764,14 +2130,14 @@ private:
         painter.save();
         QPainterPath chevron;
         const QPointF center = buttonRect.center();
-        chevron.moveTo(center.x() - 2.5, center.y() - 4.2);
-        chevron.lineTo(center.x() + 1.8, center.y());
-        chevron.lineTo(center.x() - 2.5, center.y() + 4.2);
+        chevron.moveTo(center.x() - 3.2, center.y() - 5.2);
+        chevron.lineTo(center.x() + 2.4, center.y());
+        chevron.lineTo(center.x() - 3.2, center.y() + 5.2);
 
         painter.setBrush(Qt::NoBrush);
         QColor switchColor = identityTextColor();
         switchColor.setAlpha(225);
-        painter.setPen(QPen(switchColor, 1.5,
+        painter.setPen(QPen(switchColor, 1.8,
                             Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         painter.drawPath(chevron);
         painter.restore();
@@ -1779,19 +2145,33 @@ private:
 
     double expansionProgress() const
     {
-        return std::clamp(
-            double(height() - CompactHeight) / double(ExpandedHeight - CompactHeight),
-            0.0, 1.0);
+        return std::clamp(m_expansionProgress, 0.0, 1.0);
     }
 
     QRectF currentVinylRect() const
     {
-        const double amount = expansionProgress();
-        const double diameter = CompactVinylDiameter
-            + (ExpandedVinylDiameter - CompactVinylDiameter) * amount;
-        const double y = CompactVinylY
-            + (ExpandedVinylY - CompactVinylY) * amount;
-        return QRectF(VinylX, y, diameter, diameter);
+        // Only the Nothing theme gets the subtle spring overshoot. The card
+        // itself remains within its normal dimensions while the platter briefly
+        // grows past its final size and settles into place.
+        const double amount = m_visualTheme == VisualTheme::Nothing
+            ? std::clamp(m_expansionProgress, 0.0, 1.045)
+            : expansionProgress();
+        const double layoutAmount = std::clamp(amount, 0.0, 1.0);
+        const double compactDiameter = CompactVinylDiameter;
+        const double expandedDiameter = ExpandedVinylDiameter;
+        const double diameter = compactDiameter
+            + (expandedDiameter - compactDiameter) * amount;
+
+        const double compactCenterX = VinylX + compactDiameter / 2.0;
+        const double expandedCenterX = VinylX + expandedDiameter / 2.0;
+        const double centerX = compactCenterX
+            + (expandedCenterX - compactCenterX) * layoutAmount;
+        const double compactCenterY = CompactVinylY + compactDiameter / 2.0;
+        const double expandedCenterY = ExpandedVinylY + expandedDiameter / 2.0;
+        const double centerY = compactCenterY
+            + (expandedCenterY - compactCenterY) * layoutAmount;
+        return QRectF(centerX - diameter / 2.0, centerY - diameter / 2.0,
+                      diameter, diameter);
     }
 
     bool isOverVinyl(const QPointF &point) const
@@ -1971,6 +2351,141 @@ private:
         }
     }
 
+    void drawDotMatrixText(QPainter &painter, const QString &text,
+                           const QRectF &targetRect, const QFont &font,
+                           const QColor &color)
+    {
+        if (text.isEmpty() || targetRect.isEmpty()) {
+            return;
+        }
+
+        // A true 5x7 matrix font: fixed-width cells keep the source label crisp
+        // and readable instead of relying on the shape of a rasterized system font.
+        static const QHash<QChar, QStringList> glyphs{
+            {QLatin1Char('A'), {QStringLiteral("01110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("11111"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001")}},
+            {QLatin1Char('B'), {QStringLiteral("11110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("11110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("11110")}},
+            {QLatin1Char('C'), {QStringLiteral("01111"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("01111")}},
+            {QLatin1Char('D'), {QStringLiteral("11110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("11110")}},
+            {QLatin1Char('E'), {QStringLiteral("11111"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("11110"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("11111")}},
+            {QLatin1Char('F'), {QStringLiteral("11111"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("11110"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10000")}},
+            {QLatin1Char('G'), {QStringLiteral("01111"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10111"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01111")}},
+            {QLatin1Char('H'), {QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("11111"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001")}},
+            {QLatin1Char('I'), {QStringLiteral("11111"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("11111")}},
+            {QLatin1Char('J'), {QStringLiteral("00111"), QStringLiteral("00010"), QStringLiteral("00010"), QStringLiteral("00010"), QStringLiteral("10010"), QStringLiteral("10010"), QStringLiteral("01100")}},
+            {QLatin1Char('K'), {QStringLiteral("10001"), QStringLiteral("10010"), QStringLiteral("10100"), QStringLiteral("11000"), QStringLiteral("10100"), QStringLiteral("10010"), QStringLiteral("10001")}},
+            {QLatin1Char('L'), {QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("11111")}},
+            {QLatin1Char('M'), {QStringLiteral("10001"), QStringLiteral("11011"), QStringLiteral("10101"), QStringLiteral("10101"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001")}},
+            {QLatin1Char('N'), {QStringLiteral("10001"), QStringLiteral("11001"), QStringLiteral("10101"), QStringLiteral("10011"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001")}},
+            {QLatin1Char('O'), {QStringLiteral("01110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01110")}},
+            {QLatin1Char('P'), {QStringLiteral("11110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("11110"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("10000")}},
+            {QLatin1Char('Q'), {QStringLiteral("01110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10101"), QStringLiteral("10010"), QStringLiteral("01101")}},
+            {QLatin1Char('R'), {QStringLiteral("11110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("11110"), QStringLiteral("10100"), QStringLiteral("10010"), QStringLiteral("10001")}},
+            {QLatin1Char('S'), {QStringLiteral("01111"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("01110"), QStringLiteral("00001"), QStringLiteral("00001"), QStringLiteral("11110")}},
+            {QLatin1Char('T'), {QStringLiteral("11111"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100")}},
+            {QLatin1Char('U'), {QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01110")}},
+            {QLatin1Char('V'), {QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01010"), QStringLiteral("00100")}},
+            {QLatin1Char('W'), {QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("10101"), QStringLiteral("10101"), QStringLiteral("10101"), QStringLiteral("01010")}},
+            {QLatin1Char('X'), {QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01010"), QStringLiteral("00100"), QStringLiteral("01010"), QStringLiteral("10001"), QStringLiteral("10001")}},
+            {QLatin1Char('Y'), {QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01010"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100")}},
+            {QLatin1Char('Z'), {QStringLiteral("11111"), QStringLiteral("00001"), QStringLiteral("00010"), QStringLiteral("00100"), QStringLiteral("01000"), QStringLiteral("10000"), QStringLiteral("11111")}},
+            {QLatin1Char('0'), {QStringLiteral("01110"), QStringLiteral("10001"), QStringLiteral("10011"), QStringLiteral("10101"), QStringLiteral("11001"), QStringLiteral("10001"), QStringLiteral("01110")}},
+            {QLatin1Char('1'), {QStringLiteral("00100"), QStringLiteral("01100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("00100"), QStringLiteral("01110")}},
+            {QLatin1Char('2'), {QStringLiteral("01110"), QStringLiteral("10001"), QStringLiteral("00001"), QStringLiteral("00010"), QStringLiteral("00100"), QStringLiteral("01000"), QStringLiteral("11111")}},
+            {QLatin1Char('3'), {QStringLiteral("11110"), QStringLiteral("00001"), QStringLiteral("00001"), QStringLiteral("01110"), QStringLiteral("00001"), QStringLiteral("00001"), QStringLiteral("11110")}},
+            {QLatin1Char('4'), {QStringLiteral("00010"), QStringLiteral("00110"), QStringLiteral("01010"), QStringLiteral("10010"), QStringLiteral("11111"), QStringLiteral("00010"), QStringLiteral("00010")}},
+            {QLatin1Char('5'), {QStringLiteral("11111"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("11110"), QStringLiteral("00001"), QStringLiteral("00001"), QStringLiteral("11110")}},
+            {QLatin1Char('6'), {QStringLiteral("01110"), QStringLiteral("10000"), QStringLiteral("10000"), QStringLiteral("11110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01110")}},
+            {QLatin1Char('7'), {QStringLiteral("11111"), QStringLiteral("00001"), QStringLiteral("00010"), QStringLiteral("00100"), QStringLiteral("01000"), QStringLiteral("01000"), QStringLiteral("01000")}},
+            {QLatin1Char('8'), {QStringLiteral("01110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01110")}},
+            {QLatin1Char('9'), {QStringLiteral("01110"), QStringLiteral("10001"), QStringLiteral("10001"), QStringLiteral("01111"), QStringLiteral("00001"), QStringLiteral("00001"), QStringLiteral("01110")}},
+            {QLatin1Char('-'), {QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("11111"), QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00000")}},
+            {QLatin1Char('_'), {QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("11111")}},
+            {QLatin1Char('.'), {QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00000"), QStringLiteral("00110"), QStringLiteral("00110")}},
+            {QLatin1Char('/'), {QStringLiteral("00001"), QStringLiteral("00010"), QStringLiteral("00010"), QStringLiteral("00100"), QStringLiteral("01000"), QStringLiteral("01000"), QStringLiteral("10000")}},
+            {QLatin1Char(':'), {QStringLiteral("00000"), QStringLiteral("00110"), QStringLiteral("00110"), QStringLiteral("00000"), QStringLiteral("00110"), QStringLiteral("00110"), QStringLiteral("00000")}},
+            {QLatin1Char('?'), {QStringLiteral("01110"), QStringLiteral("10001"), QStringLiteral("00001"), QStringLiteral("00010"), QStringLiteral("00100"), QStringLiteral("00000"), QStringLiteral("00100")}}
+        };
+
+        const qreal pitch = std::clamp(font.pixelSize() / 7.0, 1.8, 6.0);
+        const qreal radius = pitch * 0.43;
+        const qreal glyphAdvance = pitch * 6.0;
+        const qreal glyphWidth = pitch * 5.0;
+        const qreal glyphHeight = pitch * 7.0;
+        const qreal firstY = targetRect.center().y() - glyphHeight / 2.0;
+
+        painter.save();
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(color);
+        qreal cursorX = targetRect.left();
+        for (const QChar character : text) {
+            if (cursorX + glyphWidth > targetRect.right()) {
+                break;
+            }
+            if (character.isSpace()) {
+                cursorX += glyphAdvance;
+                continue;
+            }
+
+            const QStringList glyph = glyphs.value(character.toUpper(), glyphs.value(QLatin1Char('?')));
+            for (int row = 0; row < glyph.size(); ++row) {
+                for (int column = 0; column < glyph.at(row).size(); ++column) {
+                    if (glyph.at(row).at(column) == QLatin1Char('1')) {
+                        painter.drawEllipse(
+                            QPointF(cursorX + qreal(column) * pitch + radius,
+                                    firstY + qreal(row) * pitch + radius),
+                            radius, radius);
+                    }
+                }
+            }
+            cursorX += glyphAdvance;
+        }
+        painter.restore();
+    }
+
+    void drawIndustrialDetails(QPainter &painter, const QRectF &cardRect)
+    {
+        painter.save();
+        QColor hairline = usesLightAppearance() ? QColor(20, 20, 20, 28)
+                                                  : QColor(255, 255, 255, 30);
+        painter.setPen(QPen(hairline, 0.65));
+        const double expansion = expansionProgress();
+        const double dividerX = m_artworkMode == ArtworkMode::Nothing
+            ? 0.0 : 80.0 + (141.0 - 80.0) * expansion;
+        if (dividerX > 0.0) {
+            painter.drawLine(QPointF(dividerX, 15), QPointF(dividerX, cardRect.height() - 15));
+        }
+
+        // Small registration marks and a restrained red index bar give the
+        // card a precise, instrument-panel feel without competing with artwork.
+        const qreal inset = 10.0;
+        const qreal mark = 5.0;
+        painter.drawLine(QPointF(inset, inset), QPointF(inset + mark, inset));
+        painter.drawLine(QPointF(inset, inset), QPointF(inset, inset + mark));
+        painter.drawLine(QPointF(cardRect.right() - inset - mark, inset),
+                         QPointF(cardRect.right() - inset, inset));
+        painter.drawLine(QPointF(cardRect.right() - inset, inset),
+                         QPointF(cardRect.right() - inset, inset + mark));
+
+        QColor indexColor = accentColor();
+        indexColor.setAlpha(220);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(indexColor);
+        painter.drawRoundedRect(QRectF(cardRect.right() - 8.0, 27.0, 2.0, 18.0), 1.0, 1.0);
+
+        QFont micro = font();
+        micro.setFamily(QStringLiteral("monospace"));
+        micro.setPixelSize(7);
+        micro.setLetterSpacing(QFont::AbsoluteSpacing, 0.8);
+        QColor microColor = identityTextColor();
+        microColor.setAlpha(150);
+        painter.setFont(micro);
+        painter.setPen(microColor);
+        painter.drawText(QRectF(cardRect.right() - 55.0, cardRect.bottom() - 15.0,
+                                39.0, 8.0),
+                         Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("MT / 01"));
+        painter.restore();
+    }
+
     void drawAlbumArtwork(QPainter &painter)
     {
         const QRectF artworkRect = currentVinylRect();
@@ -2138,23 +2653,50 @@ private:
             targetHeight = ExpandedHeight;
         }
         targetHeight = std::clamp(targetHeight, CompactHeight, ExpandedHeight);
-        if (height() == targetHeight) {
+
+        const double currentProgress = expansionProgress();
+        const double targetProgress = double(targetHeight - CompactHeight)
+            / double(ExpandedHeight - CompactHeight);
+        const bool alreadyAnimating = m_heightAnimation.state() == QAbstractAnimation::Running;
+        if (alreadyAnimating) {
+            const double currentAnimationTarget = m_heightAnimation.endValue().toDouble();
+            if (std::abs(targetProgress - currentAnimationTarget) < 0.001) {
+                return;
+            }
+        } else if (std::abs(targetProgress - currentProgress) < 0.001) {
             return;
         }
+
         m_heightAnimation.stop();
+        m_expansionProgress = currentProgress;
         if (m_animationDurationMs <= 0) {
-            setCardHeight(targetHeight);
+            setCardExpansionProgress(targetProgress);
             return;
         }
+
         m_heightAnimation.setDuration(m_animationDurationMs);
-        m_heightAnimation.setStartValue(height());
-        m_heightAnimation.setEndValue(targetHeight);
+        if (targetProgress > currentProgress) {
+            if (m_visualTheme == VisualTheme::Nothing) {
+                QEasingCurve openingCurve(QEasingCurve::OutBack);
+                openingCurve.setOvershoot(0.42);
+                m_heightAnimation.setEasingCurve(openingCurve);
+            } else {
+                m_heightAnimation.setEasingCurve(QEasingCurve::OutCubic);
+            }
+        } else {
+            m_heightAnimation.setEasingCurve(QEasingCurve::InOutCubic);
+        }
+        m_heightAnimation.setStartValue(currentProgress);
+        m_heightAnimation.setEndValue(targetProgress);
         m_heightAnimation.start();
     }
 
-    void setCardHeight(int cardHeight)
+    void setCardExpansionProgress(double progress)
     {
-        cardHeight = std::clamp(cardHeight, CompactHeight, ExpandedHeight);
+        m_expansionProgress = progress;
+        const double layoutProgress = std::clamp(progress, 0.0, 1.0);
+        const int cardHeight = qRound(
+            CompactHeight + (ExpandedHeight - CompactHeight) * layoutProgress);
         resize(CardWidth, cardHeight);
         syncLayerSurfaceGeometry();
         update();
@@ -2187,6 +2729,7 @@ private:
         m_waitForPointerMovementBeforeExpand = false;
         m_hotCornerOnly = true;
         resize(HotCornerSize, HotCornerSize);
+        m_expansionProgress = 0.0;
         syncLayerSurfaceGeometry();
         update();
     }
@@ -2215,7 +2758,7 @@ private:
 
     void animateArtworkAccent(const QColor &targetColor)
     {
-        if (!targetColor.isValid() || m_accentMode == AccentMode::Orange) {
+        if (!targetColor.isValid() || m_accentMode == AccentMode::Red) {
             return;
         }
         m_accentAnimation.stop();
@@ -2226,7 +2769,7 @@ private:
 
     void animateAmbientLighting(bool enabled)
     {
-        const double targetOpacity = enabled ? 1.0 : 0.0;
+        const double targetOpacity = (enabled && m_artworkGlowEnabled) ? 1.0 : 0.0;
         if (std::abs(m_ambientOpacity - targetOpacity) < 0.001) {
             return;
         }
@@ -2235,6 +2778,119 @@ private:
         m_ambientAnimation.setStartValue(m_ambientOpacity);
         m_ambientAnimation.setEndValue(targetOpacity);
         m_ambientAnimation.start();
+    }
+
+    void drawSubtleBackgroundPattern(QPainter &painter,
+                                      const QPainterPath &cardPath)
+    {
+        if (m_visualTheme != VisualTheme::Nothing) {
+            return;
+        }
+
+        // Keep the information panel textured at all times. In the artwork
+        // column, a second clipped pass reveals this same grid as the ambient
+        // glow fades, leaving the vinyl or album image itself unobstructed.
+        const double expansion = expansionProgress();
+        const qreal panelLeft = m_artworkMode == ArtworkMode::Nothing
+            ? 8.0 : 84.0 + 72.0 * expansion;
+        const QRectF patternRect(panelLeft, 8.0,
+                                 std::max(0.0, CardWidth - panelLeft - 8.0),
+                                 std::max(0.0, height() - 16.0));
+        if (patternRect.width() <= 0.0 || patternRect.height() <= 0.0) {
+            return;
+        }
+
+        // Repeating slanted rhombuses: the top and bottom edges stay
+        // horizontal while the left and right edges lean in the same direction.
+        // This makes a calmer technical texture than the previous triangle mesh.
+        const QColor patternColor = usesLightAppearance()
+            ? QColor(0, 0, 0, 13)
+            : QColor(255, 255, 255, 22);
+        const QColor facetColor = usesLightAppearance()
+            ? QColor(0, 0, 0, 6)
+            : QColor(255, 255, 255, 10);
+
+        // Keep the pattern grid anchored to the card rather than to its clip.
+        // The clip boundary follows the expanding layout, but individual tiles
+        // never translate or re-seed as the card opens and closes.
+        const qreal patternOriginX = m_artworkMode == ArtworkMode::Nothing
+            ? 8.0 : 84.0;
+        constexpr qreal patternOriginY = 8.0;
+        constexpr qreal tileWidth = 22.0;
+        constexpr qreal tileHeight = 17.0;
+        constexpr qreal sideLean = 15.0;
+        constexpr qreal horizontalGap = 5.0;
+        constexpr qreal verticalGap = 5.0;
+        const qreal horizontalStep = tileWidth + horizontalGap;
+        const qreal verticalStep = tileHeight + verticalGap;
+
+        // Start nine whole columns earlier so the exact same grid can also be
+        // drawn into the artwork-side background. The negative starting column
+        // preserves each existing tile's coordinate hash and fill selection.
+        const auto drawPatternTiles = [&] {
+            painter.setPen(QPen(patternColor, 0.8, Qt::SolidLine,
+                                Qt::RoundCap, Qt::RoundJoin));
+            painter.setBrush(Qt::NoBrush);
+
+            int row = 0;
+            for (qreal y = patternOriginY - tileHeight;
+                 y < height(); y += verticalStep, ++row) {
+                const qreal rowOffset = -qreal(row) * sideLean;
+                int column = -9;
+                for (qreal x = patternOriginX - tileWidth - sideLean + rowOffset
+                                   - 9.0 * horizontalStep;
+                     x < CardWidth + tileWidth; x += horizontalStep, ++column) {
+                    QPolygonF rhombus;
+                    rhombus << QPointF(x, y)
+                            << QPointF(x + tileWidth, y)
+                            << QPointF(x + tileWidth - sideLean, y + tileHeight)
+                            << QPointF(x - sideLean, y + tileHeight);
+
+                    // Hash each tile's fixed grid coordinates to distribute
+                    // filled facets irregularly, without repaint flicker.
+                    unsigned int tileHash =
+                        static_cast<unsigned int>(column + 1) * 0x9E3779B9u
+                        ^ static_cast<unsigned int>(row + 1) * 0x85EBCA6Bu;
+                    tileHash ^= tileHash >> 16u;
+                    tileHash *= 0x7FEB352Du;
+                    tileHash ^= tileHash >> 15u;
+
+                    if ((tileHash & 0x7u) == 0u) {
+                        QColor tileFacetColor = facetColor;
+                        tileFacetColor.setAlpha(
+                            facetColor.alpha() + int((tileHash >> 8u) & 0x3u));
+                        painter.setBrush(tileFacetColor);
+                    } else {
+                        painter.setBrush(Qt::NoBrush);
+                    }
+                    painter.drawPolygon(rhombus);
+                }
+            }
+        };
+
+        // Always texture the dark information panel. When the ambient glow
+        // fades, reveal the continuation in the artwork-side background with
+        // inverse opacity. The vinyl/album itself is drawn later, above this.
+        const auto drawPatternInClip = [&](const QRectF &clipRect, qreal opacity) {
+            if (clipRect.width() <= 0.0 || clipRect.height() <= 0.0
+                || opacity <= 0.001) {
+                return;
+            }
+            painter.save();
+            painter.setClipPath(cardPath);
+            painter.setClipRect(clipRect, Qt::IntersectClip);
+            painter.setOpacity(painter.opacity() * opacity);
+            drawPatternTiles();
+            painter.restore();
+        };
+
+        drawPatternInClip(patternRect, 1.0);
+        if (m_artworkMode != ArtworkMode::Nothing) {
+            const QRectF artworkSideRect(
+                8.0, 8.0, std::max(0.0, panelLeft - 8.0),
+                std::max(0.0, height() - 16.0));
+            drawPatternInClip(artworkSideRect, 1.0 - m_ambientOpacity);
+        }
     }
 
     void drawArtworkLighting(QPainter &painter,
@@ -2376,6 +3032,7 @@ private:
     QNetworkAccessManager m_network;
     QSettings m_settings;
     ArtworkMode m_artworkMode = ArtworkMode::Vinyl;
+    VisualTheme m_visualTheme = VisualTheme::Nothing;
     ThemeMode m_themeMode = ThemeMode::Dark;
     AccentMode m_accentMode = AccentMode::Artwork;
     int m_backgroundOpacity = 96;
@@ -2398,6 +3055,7 @@ private:
     QTimer m_transitionArtworkFallbackTimer;
     PlayerState m_pendingPlayerState;
     double m_contentOpacity = 1.0;
+    double m_expansionProgress = 0.0;
     double m_vinylResetAngle = 0.0;
     std::function<void(const QString &)> m_controlCallback;
     std::function<void(qint64)> m_seekCallback;
@@ -2411,6 +3069,7 @@ private:
     bool m_draggingVinyl = false;
     bool m_hoverExpansionEnabled = true;
     bool m_hideWhenCovered = true;
+    bool m_artworkGlowEnabled = true;
     bool m_previewPositionValid = false;
     bool m_positionOverrideValid = false;
     bool m_hasMultiplePlayers = false;
@@ -2422,6 +3081,7 @@ private:
     bool m_popupAreaBlocked = true;
     bool m_desktopForcedOpen = false;
     bool m_userPopupActive = false;
+    bool m_settingsMenuOpen = false;
     bool m_hiddenPlayerTransitionPending = false;
     bool m_waitForPointerMovementBeforeExpand = false;
     QPoint m_hotCornerSummonPosition;

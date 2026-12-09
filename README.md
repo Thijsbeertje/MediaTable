@@ -8,6 +8,10 @@ A floating KDE Plasma media player with an interactive vinyl record, album artwo
 
 <img width="1797" height="875" alt="Polished Liquid Crystal Music Player" src="https://github.com/user-attachments/assets/2c855ee5-b8eb-4c4c-b718-e57720701dbb" />
 
+## Visual design
+
+The interface uses a restrained Nothing-inspired monochrome palette, near-black surfaces, crisp neutral borders, and a sparing signature-red status accent (`#D71921`). Player/source labels use a dedicated 5×7 dot-matrix font, while playback uses clean, solid geometric controls. Fine registration marks, hairline dividers, micro-labels, and small red index details add an industrial-instrument feel. Album artwork and the vinyl remain the visual focus.
+
 ## Features
 
 - **Interactive vinyl playback:** The record rotates in sync with the selected player's position. Drag or scroll over the vinyl to scrub through a track, with the record movement following your input.
@@ -23,15 +27,17 @@ A floating KDE Plasma media player with an interactive vinyl record, album artwo
 Right-click the player to open its settings menu. Preferences are saved and restored across restarts.
 
 - **Artwork mode:** Choose **Vinyl** (default) for the animated, interactive record; **Album** for a static square cover; or **Nothing** to hide the artwork and give track information more room.
-- **Accent colour:** Choose **Artwork colours** (default), which adapts the player accents to the current cover, or **Nothing Red** for a consistent red accent across the vinyl progress ring, timeline, and ambient lighting.
-- **Theme:** Use **Match system**, **Dark**, or **Light**.
+- **Accent colour:** Choose **Artwork colours**, which adapts accents to the current cover, or **Nothing Red** (`#D71921`). Nothing Red is the default in the Nothing-inspired visual theme; Artwork colours is the default in Original MediaTable.
+- **Artwork glow:** Toggle the ambient glow around album artwork independently of the vinyl progress ring and timeline accents. Enabled by default. When the glow fades or is disabled, the background's rhombus pattern gradually extends into the dark area around the artwork.
+- **Visual theme:** Choose **Nothing-inspired** for the monochrome dot-matrix design or **Original MediaTable** to restore the classic player layout and palette. Select this from the **Theme** submenu in the existing settings popup menu.
+- **Colour scheme:** Use **Match system**, **Dark**, or **Light** for either visual theme.
 - **Background opacity:** Choose 85%, 92%, 96% (default), or 100%.
 - **Corner radius:** Choose 12, 17 (default), 22, or 26 px.
 - **Hover expansion:** Enable or disable automatic expansion when the pointer enters the player.
 - **Animation speed:** Choose Instant, Fast, Normal (default), or Slow for expansion and collapse.
 - **Popup auto-hide:** Choose 2, 4 (default), or 8 seconds, or keep temporary popups open with **Never**.
 - **Desktop visibility:** Choose whether the persistent desktop player hides when foreground windows cover its screen area (enabled by default).
-- **Reset to defaults:** Restore the original Vinyl, Dark theme and default behaviour settings.
+- **Reset to defaults:** Restore the Nothing-inspired visual theme, its Nothing Red accent, Vinyl artwork, Dark colour scheme and default behaviour settings.
 
 ## Requirements
 
