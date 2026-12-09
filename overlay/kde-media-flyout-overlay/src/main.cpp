@@ -1669,17 +1669,6 @@ protected:
                          QStringLiteral("MEDIA / 001"));
         painter.restore();
 
-        // This temporary index label is visible during the first part of the
-        // transition, then fades out as the enlarged artwork takes over.
-        if (expansion > 0.001) {
-            painter.save();
-            painter.setOpacity(painter.opacity() * compactness);
-            painter.setPen(microColor);
-            painter.drawText(QRectF(18, 5, 80, 10), Qt::AlignLeft | Qt::AlignVCenter,
-                             QStringLiteral("MT / 001"));
-            painter.restore();
-        }
-
         if (m_artworkMode == ArtworkMode::Vinyl) {
             drawVinyl(painter);
         } else if (m_artworkMode == ArtworkMode::Album) {
@@ -1768,10 +1757,20 @@ protected:
             painter.restore();
         }
 
-        // Small L-shaped registration accent remains part of the compact design.
-        painter.setPen(QPen(mutedTextColor(), 0.7));
-        painter.drawLine(QPointF(18, 34), QPointF(26, 34));
-        painter.drawLine(QPointF(18, 34), QPointF(18, 42));
+        // Anchor the L-shaped registration accent to the outer edge of the
+        // vinyl's progress-ring bounds. Since this uses the same animated
+        // record rectangle, the corner tracks the disc throughout expansion
+        // and collapse instead of remaining at a stale fixed coordinate.
+        const QRectF vinylOuterBounds = currentVinylRect().adjusted(
+            -5.1, -5.1, 5.1, 5.1);
+        const QPointF vinylTopLeft = vinylOuterBounds.topLeft();
+        constexpr qreal registrationCornerLength = 8.0;
+        painter.setPen(QPen(mutedTextColor(), 0.7, Qt::SolidLine,
+                            Qt::SquareCap, Qt::MiterJoin));
+        painter.drawLine(vinylTopLeft,
+                         vinylTopLeft + QPointF(registrationCornerLength, 0.0));
+        painter.drawLine(vinylTopLeft,
+                         vinylTopLeft + QPointF(0.0, registrationCornerLength));
         painter.restore();
     }
 
