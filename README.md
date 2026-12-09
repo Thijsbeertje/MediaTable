@@ -28,14 +28,14 @@ Right-click the player to open its settings menu. Preferences are saved and rest
 
 - **Artwork mode:** Choose **Vinyl** (default) for the animated, interactive record; **Album** for a static square cover; or **Nothing** to hide the artwork and give track information more room.
 - **Accent colour:** Choose **Artwork colours** (default), which adapts the player accents to the current cover, or **Nothing Red** for the signature red (`#D71921`) across the vinyl progress ring, timeline, status indicator, and ambient lighting.
-- **Visual theme:** Choose **Nothing-inspired** for the monochrome dot-matrix design or **Original MediaTable** to restore the classic player layout and palette. Select this from the **Theme** tab in Settings.\n- **Light / dark scheme:** Use **Match system**, **Dark**, or **Light** for either visual theme.
+- **Visual theme:** Choose **Nothing-inspired** for the monochrome dot-matrix design or **Original MediaTable** to restore the classic player layout and palette. Select this from the **Theme** submenu in the existing settings popup menu.\n- **Light / dark scheme:** Use **Match system**, **Dark**, or **Light** for either visual theme.
 - **Background opacity:** Choose 85%, 92%, 96% (default), or 100%.
 - **Corner radius:** Choose 12, 17 (default), 22, or 26 px.
 - **Hover expansion:** Enable or disable automatic expansion when the pointer enters the player.
 - **Animation speed:** Choose Instant, Fast, Normal (default), or Slow for expansion and collapse.
 - **Popup auto-hide:** Choose 2, 4 (default), or 8 seconds, or keep temporary popups open with **Never**.
 - **Desktop visibility:** Choose whether the persistent desktop player hides when foreground windows cover its screen area (enabled by default).
-- **Reset to defaults:** Restore the Nothing-inspired visual theme, Vinyl artwork, Dark colour scheme and default behaviour settings.
+- **Reset to defaults:** Restore the Nothing-inspired visual theme, its Nothing Red accent, Vinyl artwork, Dark colour scheme and default behaviour settings.
 
 ## Requirements
 
