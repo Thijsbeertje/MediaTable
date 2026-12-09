@@ -2788,11 +2788,6 @@ private:
             return;
         }
 
-        painter.save();
-        painter.setClipPath(cardPath);
-        painter.setClipRect(patternRect, Qt::IntersectClip);
-        painter.setBrush(Qt::NoBrush);
-
         // Repeating slanted rhombuses: the top and bottom edges stay
         // horizontal while the left and right edges lean in the same direction.
         // This makes a calmer technical texture than the previous triangle mesh.
@@ -2802,13 +2797,10 @@ private:
         const QColor facetColor = usesLightAppearance()
             ? QColor(0, 0, 0, 6)
             : QColor(255, 255, 255, 10);
-        painter.setPen(QPen(patternColor, 0.8, Qt::SolidLine,
-                            Qt::RoundCap, Qt::RoundJoin));
-        painter.setBrush(Qt::NoBrush);
 
-        // Keep the pattern grid anchored to the card rather than to
-        // patternRect. The clip boundary moves with the expanding content
-        // column, but the rhombuses themselves remain perfectly stationary.
+        // Keep the pattern grid anchored to the card rather than to its clip.
+        // The clip boundary follows the expanding layout, but individual tiles
+        // never translate or re-seed as the card opens and closes.
         const qreal patternOriginX = m_artworkMode == ArtworkMode::Nothing
             ? 8.0 : 84.0;
         constexpr qreal patternOriginY = 8.0;
@@ -2819,45 +2811,74 @@ private:
         constexpr qreal verticalGap = 5.0;
         const qreal horizontalStep = tileWidth + horizontalGap;
         const qreal verticalStep = tileHeight + verticalGap;
-        int row = 0;
-        for (qreal y = patternOriginY - tileHeight;
-             y < height(); y += verticalStep, ++row) {
-            // Each lower row starts one side-lean to the left. Separate
-            // horizontal and vertical steps leave a visible gutter around
-            // every parallelogram instead of connecting them into a mesh.
-            const qreal rowOffset = -qreal(row) * sideLean;
-            int column = 0;
-            for (qreal x = patternOriginX - tileWidth - sideLean + rowOffset;
-                 x < CardWidth + tileWidth; x += horizontalStep, ++column) {
-                QPolygonF rhombus;
-                rhombus << QPointF(x, y)
-                        << QPointF(x + tileWidth, y)
-                        << QPointF(x + tileWidth - sideLean, y + tileHeight)
-                        << QPointF(x - sideLean, y + tileHeight);
 
-                // Hash each tile's fixed grid coordinates to distribute
-                // filled facets irregularly. This is intentionally deterministic:
-                // the pattern looks random, but never flickers between repaints
-                // or shifts while the card animates.
-                unsigned int tileHash =
-                    static_cast<unsigned int>(column + 1) * 0x9E3779B9u
-                    ^ static_cast<unsigned int>(row + 1) * 0x85EBCA6Bu;
-                tileHash ^= tileHash >> 16u;
-                tileHash *= 0x7FEB352Du;
-                tileHash ^= tileHash >> 15u;
+        // Start nine whole columns earlier so the exact same grid can also be
+        // drawn into the artwork-side background. The negative starting column
+        // preserves each existing tile's coordinate hash and fill selection.
+        const auto drawPatternTiles = [&] {
+            painter.setPen(QPen(patternColor, 0.8, Qt::SolidLine,
+                                Qt::RoundCap, Qt::RoundJoin));
+            painter.setBrush(Qt::NoBrush);
 
-                if ((tileHash & 0x7u) == 0u) {
-                    QColor tileFacetColor = facetColor;
-                    tileFacetColor.setAlpha(
-                        facetColor.alpha() + int((tileHash >> 8u) & 0x3u));
-                    painter.setBrush(tileFacetColor);
-                } else {
-                    painter.setBrush(Qt::NoBrush);
+            int row = 0;
+            for (qreal y = patternOriginY - tileHeight;
+                 y < height(); y += verticalStep, ++row) {
+                const qreal rowOffset = -qreal(row) * sideLean;
+                int column = -9;
+                for (qreal x = patternOriginX - tileWidth - sideLean + rowOffset
+                                   - 9.0 * horizontalStep;
+                     x < CardWidth + tileWidth; x += horizontalStep, ++column) {
+                    QPolygonF rhombus;
+                    rhombus << QPointF(x, y)
+                            << QPointF(x + tileWidth, y)
+                            << QPointF(x + tileWidth - sideLean, y + tileHeight)
+                            << QPointF(x - sideLean, y + tileHeight);
+
+                    // Hash each tile's fixed grid coordinates to distribute
+                    // filled facets irregularly, without repaint flicker.
+                    unsigned int tileHash =
+                        static_cast<unsigned int>(column + 1) * 0x9E3779B9u
+                        ^ static_cast<unsigned int>(row + 1) * 0x85EBCA6Bu;
+                    tileHash ^= tileHash >> 16u;
+                    tileHash *= 0x7FEB352Du;
+                    tileHash ^= tileHash >> 15u;
+
+                    if ((tileHash & 0x7u) == 0u) {
+                        QColor tileFacetColor = facetColor;
+                        tileFacetColor.setAlpha(
+                            facetColor.alpha() + int((tileHash >> 8u) & 0x3u));
+                        painter.setBrush(tileFacetColor);
+                    } else {
+                        painter.setBrush(Qt::NoBrush);
+                    }
+                    painter.drawPolygon(rhombus);
                 }
-                painter.drawPolygon(rhombus);
             }
+        };
+
+        // Always texture the dark information panel. When the ambient glow
+        // fades, reveal the continuation in the artwork-side background with
+        // inverse opacity. The vinyl/album itself is drawn later, above this.
+        const auto drawPatternInClip = [&](const QRectF &clipRect, qreal opacity) {
+            if (clipRect.width() <= 0.0 || clipRect.height() <= 0.0
+                || opacity <= 0.001) {
+                return;
+            }
+            painter.save();
+            painter.setClipPath(cardPath);
+            painter.setClipRect(clipRect, Qt::IntersectClip);
+            painter.setOpacity(painter.opacity() * opacity);
+            drawPatternTiles();
+            painter.restore();
+        };
+
+        drawPatternInClip(patternRect, 1.0);
+        if (m_artworkMode != ArtworkMode::Nothing) {
+            const QRectF artworkSideRect(
+                8.0, 8.0, std::max(0.0, panelLeft - 8.0),
+                std::max(0.0, height() - 16.0));
+            drawPatternInClip(artworkSideRect, 1.0 - m_ambientOpacity);
         }
-        painter.restore();
     }
 
     void drawArtworkLighting(QPainter &painter,
