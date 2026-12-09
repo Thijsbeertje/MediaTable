@@ -80,6 +80,32 @@ else
   echo "KWin helper enabled in kwinrc. Log out and back in to activate it (qdbus was not found)."
 fi
 
+# Register the top-level launcher with KDE so MediaTable starts on login.
+PROJECT_ROOT="$(cd -- "$ROOT/../.." && pwd)"
+AUTOSTART_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+AUTOSTART_FILE="$AUTOSTART_DIR/mediatable.desktop"
+
+desktop_quote() {
+  local value="$1"
+  value="${value//\\/\\\\}"
+  value="${value//\"/\\\"}"
+  value="${value//\`/\\\`}"
+  value="${value//\$/\\\$}"
+  printf '"%s"' "$value"
+}
+
+mkdir -p "$AUTOSTART_DIR"
+{
+  printf '%s\\n' '[Desktop Entry]'
+  printf '%s\\n' 'Type=Application'
+  printf '%s\\n' 'Name=MediaTable'
+  printf '%s\\n' 'Comment=Floating desktop media player'
+  printf 'Exec=/usr/bin/bash %s\\n' "$(desktop_quote "$PROJECT_ROOT/run.sh")"
+  printf '%s\\n' 'Terminal=false'
+  printf '%s\\n' 'StartupNotify=false'
+  printf '%s\\n' 'X-KDE-autostart-after=panel'
+} > "$AUTOSTART_FILE"
+
 echo
 echo "Build complete."
 echo "The MediaTable KWin popup-area monitor is installed and enabled."
@@ -94,4 +120,5 @@ echo "  ./run.sh"
 echo
 echo "The overlay remains visible on the desktop when the card area is clear and hides whenever a foreground window overlaps it."
 echo "The old Plasma widget is no longer required; it is not installed by this package."
-echo "This version does not add itself to autostart."
+echo "MediaTable is configured to start automatically when you log into KDE Plasma."
+echo "Manage this in System Settings → Session → Autostart."
