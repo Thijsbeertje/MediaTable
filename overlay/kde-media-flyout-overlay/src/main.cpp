@@ -1685,7 +1685,7 @@ protected:
             painter.restore();
         }
 
-        // The red source marker and player switch follow the transforming label.
+        // The red source marker follows the transforming label.
         if (sourceMorph > 0.001) {
             painter.save();
             painter.setOpacity(painter.opacity() * sourceMorph);
@@ -1694,12 +1694,19 @@ protected:
             painter.setPen(QPen(accentColor(), 2.0));
             painter.drawLine(QPointF(sourceMarkerX, sourceMarkerY),
                              QPointF(sourceMarkerX, sourceMarkerY + 9.0));
-            if (m_hasMultiplePlayers) {
-                drawPlayerSwitchButton(painter);
-            }
             painter.restore();
         }
         painter.restore();
+
+        // Keep the source-switch control independent from the text morph. This
+        // lets it fade in with the expanded card even while the source label is
+        // still transforming, and keeps its visual position matched to its hitbox.
+        if (m_hasMultiplePlayers && expansion > 0.02) {
+            painter.save();
+            painter.setOpacity(painter.opacity() * expansion);
+            drawPlayerSwitchButton(painter);
+            painter.restore();
+        }
 
         if (m_artworkMode == ArtworkMode::Vinyl) {
             drawVinyl(painter);
@@ -2743,11 +2750,11 @@ private:
         // column, but the rhombuses themselves remain perfectly stationary.
         constexpr qreal patternOriginX = 84.0;
         constexpr qreal patternOriginY = 8.0;
-        constexpr qreal tileWidth = 40.0;
-        constexpr qreal tileHeight = 30.0;
-        constexpr qreal sideLean = 24.0;
-        constexpr qreal horizontalGap = 8.0;
-        constexpr qreal verticalGap = 8.0;
+        constexpr qreal tileWidth = 28.0;
+        constexpr qreal tileHeight = 21.0;
+        constexpr qreal sideLean = 17.0;
+        constexpr qreal horizontalGap = 6.0;
+        constexpr qreal verticalGap = 6.0;
         const qreal horizontalStep = tileWidth + horizontalGap;
         const qreal verticalStep = tileHeight + verticalGap;
         int row = 0;
