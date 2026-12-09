@@ -64,11 +64,11 @@ constexpr int CompactHeight = 76;
 constexpr int ExpandedHeight = 164;
 constexpr int HoverCollapseDelayMilliseconds = 160;
 constexpr int ExpandAnimationMilliseconds = 220;
-constexpr int CompactVinylDiameter = 60;
-constexpr int ExpandedVinylDiameter = 116;
-constexpr int VinylX = 15;
-constexpr int CompactVinylY = 8;
-constexpr int ExpandedVinylY = 17;
+constexpr int CompactVinylDiameter = 50;
+constexpr int ExpandedVinylDiameter = 88;
+constexpr int VinylX = 19;
+constexpr int CompactVinylY = 13;
+constexpr int ExpandedVinylY = 37;
 constexpr qreal PlayerSwitchButtonWidth = 20.0;
 constexpr qreal PlayerSwitchButtonRightMargin = 15.0;
 constexpr qreal PlayerSwitchTextGap = 3.0;
@@ -1443,69 +1443,69 @@ protected:
 
         const QRectF cardRect(0.5, 0.5, width() - 1.0, height() - 1.0);
         QPainterPath cardPath;
-        cardPath.addRoundedRect(cardRect, m_cornerRadius, m_cornerRadius);
+        cardPath.addRoundedRect(cardRect, 13.0, 13.0);
         painter.fillPath(cardPath, cardBackgroundColor());
         painter.setBrush(Qt::NoBrush);
         painter.setPen(QPen(cardOutlineColor(), 0.8));
         painter.drawPath(cardPath);
+
         painter.save();
+        painter.setClipPath(cardPath);
         painter.setOpacity(m_contentOpacity);
         drawArtworkLighting(painter, cardPath, cardRect);
-        drawIndustrialDetails(painter, cardRect);
 
-        // Artwork is user-selectable. Vinyl remains the default and keeps its
-        // interactive scrub behaviour; Album shows a static cover; Nothing
-        // reclaims the artwork column for a wider text layout.
+        const bool expanded = height() > CompactHeight + 2;
+        if (expanded) {
+            painter.setPen(QPen(usesLightAppearance() ? QColor(0, 0, 0, 48)
+                                                       : QColor(255, 255, 255, 48), 0.8));
+            painter.drawLine(QPointF(116, 18), QPointF(116, 146));
+        }
+
+        QFont micro = font();
+        micro.setFamily(QStringLiteral("monospace"));
+        micro.setPixelSize(8);
+        micro.setLetterSpacing(QFont::AbsoluteSpacing, 1.0);
+        QColor microColor = identityTextColor();
+        microColor.setAlpha(220);
+        painter.setFont(micro);
+        painter.setPen(microColor);
+        if (expanded) {
+            drawDotMatrixText(painter, displayedPlayerIdentity(micro).toUpper(),
+                              QRectF(132, 17, 180, 15), micro, microColor);
+            painter.setPen(QPen(accentColor(), 2.0));
+            painter.drawLine(QPointF(126, 20), QPointF(126, 29));
+            painter.setPen(microColor);
+            painter.drawText(QRectF(18, 15, 80, 10), Qt::AlignLeft | Qt::AlignVCenter,
+                             QStringLiteral("MT / 001"));
+        } else {
+            painter.drawText(QRectF(17, 7, 100, 9), Qt::AlignLeft | Qt::AlignVCenter,
+                             QStringLiteral("MEDIA / 001"));
+        }
+
         if (m_artworkMode == ArtworkMode::Vinyl) {
             drawVinyl(painter);
         } else if (m_artworkMode == ArtworkMode::Album) {
             drawAlbumArtwork(painter);
+        } else if (expanded) {
+            QFont markFont = font();
+            markFont.setFamily(QStringLiteral("sans-serif"));
+            markFont.setPixelSize(42);
+            markFont.setWeight(QFont::Black);
+            drawDotMatrixText(painter, QStringLiteral("MT"),
+                              QRectF(22, 43, 82, 54), markFont, accentColor());
         }
 
-        const double expansion = expansionProgress();
-        const double textX = m_artworkMode == ArtworkMode::Nothing
-            ? 18.0 : 84.0 + (145.0 - 84.0) * expansion;
-        const double titleY = 17.0 + (43.0 - 17.0) * expansion;
-        const double artistY = 43.0 + (75.0 - 43.0) * expansion;
-        const double textWidth = CardWidth - textX - 15.0;
-
-        // In expanded mode the player name occupies the small header line,
-        // matching the original full-size media card layout.
-        if (expansion > 0.02) {
-            painter.save();
-            painter.setOpacity(expansion * m_contentOpacity);
-            QFont identityFont = font();
-            identityFont.setFamily(QStringLiteral("monospace"));
-            identityFont.setPixelSize(10);
-            identityFont.setLetterSpacing(QFont::AbsoluteSpacing, 0.7);
-            painter.setFont(identityFont);
-            painter.setPen(identityTextColor());
-            const QRectF identityRect = playerIdentityTextRect();
-            const QString identity = displayedPlayerIdentity(identityFont).toUpper();
-            QColor statusDot = accentColor();
-            statusDot.setAlpha(245);
-            painter.setPen(Qt::NoPen);
-            painter.setBrush(statusDot);
-            painter.drawEllipse(QPointF(identityRect.left() - 8.0, identityRect.center().y()),
-                                2.2, 2.2);
-            painter.setPen(identityTextColor());
-            painter.setBrush(Qt::NoBrush);
-            drawDotMatrixText(painter, identity, identityRect, identityFont, identityTextColor());
-            if (m_hasMultiplePlayers) {
-                drawPlayerSwitchButton(painter);
-            }
-            painter.restore();
-        }
-
+        const qreal textX = expanded ? 132.0 : 84.0;
+        const qreal textWidth = CardWidth - textX - 18.0;
         QFont titleFont = font();
         titleFont.setFamily(QStringLiteral("sans-serif"));
-        titleFont.setPixelSize(16);
+        titleFont.setPixelSize(expanded ? 19 : 16);
         titleFont.setWeight(QFont::DemiBold);
         painter.setFont(titleFont);
         painter.setPen(primaryTextColor());
         const QString title = QFontMetrics(titleFont).elidedText(
             m_state.title, Qt::ElideRight, int(textWidth));
-        painter.drawText(QRectF(textX, titleY, textWidth, 26),
+        painter.drawText(QRectF(textX, expanded ? 43 : 20, textWidth, 27),
                          Qt::AlignVCenter | Qt::AlignLeft, title);
 
         QFont artistFont = font();
@@ -1515,43 +1515,40 @@ protected:
         painter.setPen(secondaryTextColor());
         const QString artist = QFontMetrics(artistFont).elidedText(
             m_state.artist, Qt::ElideRight, int(textWidth));
-        painter.drawText(QRectF(textX, artistY, textWidth, 19),
+        painter.drawText(QRectF(textX, expanded ? 70 : 44, textWidth, 18),
                          Qt::AlignVCenter | Qt::AlignLeft, artist);
 
-
-        // The extra content is simply clipped until the card animates downward.
-        if (height() <= CompactHeight + 2) {
+        if (!expanded) {
             painter.restore();
             return;
         }
 
-        const double controlShift = 56.0 * expansion;
-        drawPrevious(painter, QRectF(116 + controlShift, 94, 42, 38), m_state.canGoPrevious);
-        drawPlayPause(painter, QRectF(162 + controlShift, 94, 42, 38),
+        painter.setPen(QPen(usesLightAppearance() ? QColor(0, 0, 0, 28)
+                                                   : QColor(255, 255, 255, 30), 0.7));
+        painter.drawLine(QPointF(132, 94), QPointF(CardWidth - 18, 94));
+        drawPrevious(painter, QRectF(151, 99, 38, 34), m_state.canGoPrevious);
+        drawPlayPause(painter, QRectF(195, 99, 38, 34),
                       m_state.isPlaying(), m_state.canPause || m_state.canPlay);
-        drawNext(painter, QRectF(208 + controlShift, 94, 42, 38), m_state.canGoNext);
+        drawNext(painter, QRectF(239, 99, 38, 34), m_state.canGoNext);
 
         const qint64 currentPositionUsec = estimatedPositionUsec();
         const QString elapsedText = formatTrackTime(currentPositionUsec);
         const QString durationText = m_state.lengthUsec > 0
             ? formatTrackTime(m_state.lengthUsec) : QStringLiteral("--:--");
-
-        // Numeric elapsed and total times sit above the existing seek bar.
-        // Keeping the readout here preserves the vinyl as the main visual focus.
         QFont timeFont = font();
-        timeFont.setPixelSize(10);
+        timeFont.setFamily(QStringLiteral("monospace"));
+        timeFont.setPixelSize(9);
         painter.setFont(timeFont);
         painter.setPen(mutedTextColor());
-        painter.drawText(QRectF(15, 135, 75, 12), Qt::AlignLeft | Qt::AlignVCenter,
+        painter.drawText(QRectF(18, 137, 65, 12), Qt::AlignLeft | Qt::AlignVCenter,
                          elapsedText);
-        painter.drawText(QRectF(CardWidth - 90, 135, 75, 12),
+        painter.drawText(QRectF(CardWidth - 83, 137, 65, 12),
                          Qt::AlignRight | Qt::AlignVCenter, durationText);
 
-        const QRectF progressRect(15, 153, CardWidth - 30, 3);
+        const QRectF progressRect(18, 153, CardWidth - 36, 2.5);
         painter.setPen(Qt::NoPen);
         painter.setBrush(progressTrackColor());
-        painter.drawRoundedRect(progressRect, 1.5, 1.5);
-
+        painter.drawRect(progressRect);
         const double totalSeconds = m_state.lengthUsec > 0
             ? double(m_state.lengthUsec) / 1000000.0 : 0.0;
         const double currentSeconds = double(currentPositionUsec) / 1000000.0;
@@ -1560,7 +1557,13 @@ protected:
         QRectF filledProgress = progressRect;
         filledProgress.setWidth(progressRect.width() * fraction);
         painter.setBrush(progressBarAccentColor());
-        painter.drawRoundedRect(filledProgress, 1.5, 1.5);
+        painter.drawRect(filledProgress);
+
+        painter.setPen(QPen(accentColor(), 2.0));
+        painter.drawLine(QPointF(CardWidth - 9, 17), QPointF(CardWidth - 9, 31));
+        painter.setPen(QPen(mutedTextColor(), 0.7));
+        painter.drawLine(QPointF(18, 34), QPointF(26, 34));
+        painter.drawLine(QPointF(18, 34), QPointF(18, 42));
         painter.restore();
     }
 
@@ -1734,17 +1737,15 @@ protected:
 private:
     QRectF playerIdentityTextRect() const
     {
-        const double expansion = expansionProgress();
-        const double textX = m_artworkMode == ArtworkMode::Nothing
-            ? 18.0 : 84.0 + (145.0 - 84.0) * expansion;
-        const double availableWidth = CardWidth - textX - 15.0;
+        const double textX = 132.0;
+        const double availableWidth = CardWidth - textX - 18.0;
         // Reserve a fixed slot at the far-right edge for the source-switch
         // chevron. The identity label truncates before this slot instead of
         // pushing the button along with the end of the label.
         const double switchReserve = m_hasMultiplePlayers
             ? PlayerSwitchButtonWidth + PlayerSwitchTextGap : 0.0;
-        return QRectF(textX, 16.0,
-                      std::max(0.0, availableWidth - switchReserve), 22.0);
+        return QRectF(textX, 15.0,
+                      std::max(0.0, availableWidth - switchReserve), 15.0);
     }
 
     QString displayedPlayerIdentity(const QFont &identityFont) const
@@ -1803,9 +1804,10 @@ private:
         const double amount = expansionProgress();
         const double diameter = CompactVinylDiameter
             + (ExpandedVinylDiameter - CompactVinylDiameter) * amount;
+        const double x = 19.0 + amount;
         const double y = CompactVinylY
             + (ExpandedVinylY - CompactVinylY) * amount;
-        return QRectF(VinylX, y, diameter, diameter);
+        return QRectF(x, y, diameter, diameter);
     }
 
     bool isOverVinyl(const QPointF &point) const
