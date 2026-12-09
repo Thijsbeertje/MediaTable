@@ -8,7 +8,7 @@ A floating KDE Plasma media player with an interactive vinyl record, album artwo
 
 <img width="1797" height="875" alt="Polished Liquid Crystal Music Player" src="https://github.com/user-attachments/assets/2c855ee5-b8eb-4c4c-b718-e57720701dbb" />
 
-## Features
+## Visual design\n\nThe interface uses a restrained Nothing-inspired monochrome palette, crisp neutral borders, compact mono-spaced source labels, and a sparing red status accent. Album artwork and the vinyl remain the visual focus.\n\n## Features
 
 - **Interactive vinyl playback:** The record rotates in sync with the selected player's position. Drag or scroll over the vinyl to scrub through a track, with the record movement following your input.
 - **Album-art player:** Displays the current track's artwork as part of the floating player, with a dedicated record-style presentation.
