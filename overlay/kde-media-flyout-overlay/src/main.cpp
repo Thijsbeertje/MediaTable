@@ -1450,7 +1450,8 @@ protected:
         painter.drawPath(cardPath);
         painter.save();
         painter.setOpacity(m_contentOpacity);
-        drawArtworkLighting(painter, cardPath, cardRect);\n        drawIndustrialDetails(painter, cardRect);
+        drawArtworkLighting(painter, cardPath, cardRect);
+        drawIndustrialDetails(painter, cardRect);
 
         // Artwork is user-selectable. Vinyl remains the default and keeps its
         // interactive scrub behaviour; Album shows a static cover; Nothing
@@ -1992,8 +1993,8 @@ private:
             return;
         }
 
-        const QSize maskSize(std::max(1, qCeil(targetRect.width())),
-                             std::max(1, qCeil(targetRect.height())));
+        const QSize maskSize(std::max(1, int(std::ceil(targetRect.width())),
+                             std::max(1, int(std::ceil(targetRect.height())));
         QImage mask(maskSize, QImage::Format_Grayscale8);
         mask.fill(0);
         {
