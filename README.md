@@ -8,7 +8,7 @@ A floating KDE Plasma media player with an interactive vinyl record, album artwo
 
 <img width="1797" height="875" alt="Polished Liquid Crystal Music Player" src="https://github.com/user-attachments/assets/2c855ee5-b8eb-4c4c-b718-e57720701dbb" />
 
-## Visual design\n\nThe interface uses a restrained Nothing-inspired monochrome palette, crisp neutral borders, compact mono-spaced source labels, and a sparing red status accent. Album artwork and the vinyl remain the visual focus.\n\n## Visual design
+## Visual design
 
 The interface uses a restrained Nothing-inspired monochrome palette, near-black surfaces, crisp neutral borders, and a sparing signature-red status accent (`#D71921`). Player/source labels are rendered as a custom dot-matrix display, with fine registration marks, hairline dividers, micro-labels, and small red index details adding an industrial-instrument feel. Album artwork and the vinyl remain the visual focus.
 
@@ -28,14 +28,14 @@ Right-click the player to open its settings menu. Preferences are saved and rest
 
 - **Artwork mode:** Choose **Vinyl** (default) for the animated, interactive record; **Album** for a static square cover; or **Nothing** to hide the artwork and give track information more room.
 - **Accent colour:** Choose **Artwork colours** (default), which adapts the player accents to the current cover, or **Nothing Red** for the signature red (`#D71921`) across the vinyl progress ring, timeline, status indicator, and ambient lighting.
-- **Theme:** Use **Match system**, **Dark**, or **Light**.
+- **Visual theme:** Choose **Nothing-inspired** for the monochrome dot-matrix design or **Original MediaTable** to restore the classic player layout and palette. Select this from the **Theme** tab in Settings.\n- **Light / dark scheme:** Use **Match system**, **Dark**, or **Light** for either visual theme.
 - **Background opacity:** Choose 85%, 92%, 96% (default), or 100%.
 - **Corner radius:** Choose 12, 17 (default), 22, or 26 px.
 - **Hover expansion:** Enable or disable automatic expansion when the pointer enters the player.
 - **Animation speed:** Choose Instant, Fast, Normal (default), or Slow for expansion and collapse.
 - **Popup auto-hide:** Choose 2, 4 (default), or 8 seconds, or keep temporary popups open with **Never**.
 - **Desktop visibility:** Choose whether the persistent desktop player hides when foreground windows cover its screen area (enabled by default).
-- **Reset to defaults:** Restore the original Vinyl, Dark theme and default behaviour settings.
+- **Reset to defaults:** Restore the Nothing-inspired visual theme, Vinyl artwork, Dark colour scheme and default behaviour settings.
 
 ## Requirements
 
