@@ -1562,11 +1562,11 @@ protected:
                 Qt::AlignVCenter | Qt::AlignLeft,
                 QFontMetrics(artistFont).elidedText(m_state.artist, Qt::ElideRight, int(textWidth)));
             if (height() > CompactHeight + 2) {
-                const double shift = 56.0 * expansion;
-                drawPrevious(painter, QRectF(116 + shift, 94, 42, 38), m_state.canGoPrevious);
-                drawPlayPause(painter, QRectF(162 + shift, 94, 42, 38),
+                const auto controlRects = mediaControlRects();
+                drawPrevious(painter, controlRects[0], m_state.canGoPrevious);
+                drawPlayPause(painter, controlRects[1],
                               m_state.isPlaying(), m_state.canPause || m_state.canPlay);
-                drawNext(painter, QRectF(208 + shift, 94, 42, 38), m_state.canGoNext);
+                drawNext(painter, controlRects[2], m_state.canGoNext);
                 const qint64 pos = estimatedPositionUsec();
                 QFont timeFont = font();
                 timeFont.setPixelSize(10);
@@ -1671,10 +1671,11 @@ protected:
         painter.setPen(QPen(usesLightAppearance() ? QColor(0, 0, 0, 28)
                                                    : QColor(255, 255, 255, 30), 0.7));
         painter.drawLine(QPointF(132, 94), QPointF(CardWidth - 18, 94));
-        drawPrevious(painter, QRectF(151, 99, 38, 34), m_state.canGoPrevious);
-        drawPlayPause(painter, QRectF(195, 99, 38, 34),
+        const auto controlRects = mediaControlRects();
+        drawPrevious(painter, controlRects[0], m_state.canGoPrevious);
+        drawPlayPause(painter, controlRects[1],
                       m_state.isPlaying(), m_state.canPause || m_state.canPlay);
-        drawNext(painter, QRectF(239, 99, 38, 34), m_state.canGoNext);
+        drawNext(painter, controlRects[2], m_state.canGoNext);
 
         const qint64 currentPositionUsec = estimatedPositionUsec();
         const QString elapsedText = formatTrackTime(currentPositionUsec);
@@ -1757,14 +1758,15 @@ protected:
         }
 
         const bool overVinyl = isOverVinyl(point);
-        const double controlShift = 56.0 * expansionProgress();
+        const auto controlRects = mediaControlRects();
         const bool overPlayerSwitch = m_hasMultiplePlayers
             && playerSwitchButtonRect().contains(point);
         const bool overButton = overPlayerSwitch
-            || (height() > CompactHeight
-                && (QRectF(116 + controlShift, 94, 42, 38).contains(point)
-                    || QRectF(162 + controlShift, 94, 42, 38).contains(point)
-                    || QRectF(208 + controlShift, 94, 42, 38).contains(point)));
+            || (height() > CompactHeight + 2
+                && std::any_of(controlRects.cbegin(), controlRects.cend(),
+                               [&point](const QRectF &controlRect) {
+                    return controlRect.contains(point);
+                }));
         setCursor(overVinyl && m_state.canSeek
                       ? Qt::OpenHandCursor
                       : (overButton ? Qt::PointingHandCursor : Qt::ArrowCursor));
@@ -1820,15 +1822,22 @@ protected:
             return;
         }
 
-        if (point.y() >= CompactHeight && point.y() <= ExpandedHeight) {
-            const double controlShift = 56.0 * expansionProgress();
-            if (QRectF(116 + controlShift, 94, 42, 38).contains(point) && m_state.canGoPrevious) {
+        if (height() > CompactHeight + 2) {
+            const auto controlRects = mediaControlRects();
+            if (controlRects[0].contains(point) && m_state.canGoPrevious) {
                 invokeControl(QStringLiteral("Previous"));
-            } else if (QRectF(162 + controlShift, 94, 42, 38).contains(point)
-                       && (m_state.canPause || m_state.canPlay)) {
+                event->accept();
+                return;
+            }
+            if (controlRects[1].contains(point) && (m_state.canPause || m_state.canPlay)) {
                 invokeControl(QStringLiteral("PlayPause"));
-            } else if (QRectF(208 + controlShift, 94, 42, 38).contains(point) && m_state.canGoNext) {
+                event->accept();
+                return;
+            }
+            if (controlRects[2].contains(point) && m_state.canGoNext) {
                 invokeControl(QStringLiteral("Next"));
+                event->accept();
+                return;
             }
         }
         event->accept();
@@ -1880,6 +1889,24 @@ protected:
     }
 
 private:
+    std::array<QRectF, 3> mediaControlRects() const
+    {
+        if (m_visualTheme == VisualTheme::Classic) {
+            const double shift = 56.0 * expansionProgress();
+            return {{
+                QRectF(116.0 + shift, 94.0, 42.0, 38.0),
+                QRectF(162.0 + shift, 94.0, 42.0, 38.0),
+                QRectF(208.0 + shift, 94.0, 42.0, 38.0)
+            }};
+        }
+
+        return {{
+            QRectF(151.0, 99.0, 38.0, 34.0),
+            QRectF(195.0, 99.0, 38.0, 34.0),
+            QRectF(239.0, 99.0, 38.0, 34.0)
+        }};
+    }
+
     QRectF playerIdentityTextRect() const
     {
         const double expansion = expansionProgress();
