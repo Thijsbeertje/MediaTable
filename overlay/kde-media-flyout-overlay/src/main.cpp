@@ -2773,10 +2773,22 @@ private:
                         << QPointF(x + tileWidth - sideLean, y + tileHeight)
                         << QPointF(x - sideLean, y + tileHeight);
 
-                // Sparse filled tiles give the repeat a little depth without
-                // turning the whole panel into a checkerboard.
-                if (((column + row * 3) % 7) == 0) {
-                    painter.setBrush(facetColor);
+                // Hash each tile's fixed grid coordinates to distribute
+                // filled facets irregularly. This is intentionally deterministic:
+                // the pattern looks random, but never flickers between repaints
+                // or shifts while the card animates.
+                unsigned int tileHash =
+                    static_cast<unsigned int>(column + 1) * 0x9E3779B9u
+                    ^ static_cast<unsigned int>(row + 1) * 0x85EBCA6Bu;
+                tileHash ^= tileHash >> 16u;
+                tileHash *= 0x7FEB352Du;
+                tileHash ^= tileHash >> 15u;
+
+                if ((tileHash & 0x7u) == 0u) {
+                    QColor tileFacetColor = facetColor;
+                    tileFacetColor.setAlpha(
+                        facetColor.alpha() + int((tileHash >> 8u) & 0x3u));
+                    painter.setBrush(tileFacetColor);
                 } else {
                     painter.setBrush(Qt::NoBrush);
                 }
