@@ -1472,6 +1472,9 @@ protected:
         if (expanded) {
             drawDotMatrixText(painter, displayedPlayerIdentity(micro).toUpper(),
                               QRectF(132, 17, 180, 15), micro, microColor);
+            if (m_hasMultiplePlayers) {
+                drawPlayerSwitchButton(painter);
+            }
             painter.setPen(QPen(accentColor(), 2.0));
             painter.drawLine(QPointF(126, 20), QPointF(126, 29));
             painter.setPen(microColor);
