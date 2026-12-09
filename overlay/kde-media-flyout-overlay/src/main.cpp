@@ -1785,13 +1785,13 @@ protected:
             painter.restore();
         }
 
-        // Anchor the L-shaped registration accent to the outer edge of the
-        // vinyl's progress-ring bounds. Since this uses the same animated
-        // record rectangle, the corner tracks the disc throughout expansion
-        // and collapse instead of remaining at a stale fixed coordinate.
-        const QRectF vinylOuterBounds = currentVinylRect().adjusted(
-            -5.1, -5.1, 5.1, 5.1);
-        const QPointF vinylTopLeft = vinylOuterBounds.topLeft();
+        // Keep the L-shaped registration accent fixed at the expanded
+        // vinyl's upper-left outer-ring coordinate. The record itself moves
+        // vertically as it changes size, but this small UI accent stays put.
+        constexpr qreal vinylRingOutset = 5.1;
+        const QPointF vinylTopLeft(
+            VinylX - vinylRingOutset,
+            ExpandedVinylY - vinylRingOutset);
         constexpr qreal registrationCornerLength = 8.0;
         painter.setPen(QPen(mutedTextColor(), 0.7, Qt::SolidLine,
                             Qt::SquareCap, Qt::MiterJoin));
