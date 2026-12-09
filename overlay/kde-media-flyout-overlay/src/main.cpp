@@ -63,7 +63,7 @@ constexpr int HotCornerSize = 16; // Separate invisible click target at the prim
 constexpr int CompactHeight = 76;
 constexpr int ExpandedHeight = 164;
 constexpr int HoverCollapseDelayMilliseconds = 160;
-constexpr int ExpandAnimationMilliseconds = 220;
+constexpr int ExpandAnimationMilliseconds = 360;
 constexpr int CompactVinylDiameter = 60;
 constexpr int ExpandedVinylDiameter = 116;
 constexpr int VinylX = 15;
@@ -622,7 +622,7 @@ public:
         m_heightAnimation.setEasingCurve(QEasingCurve::OutCubic);
         QObject::connect(&m_heightAnimation, &QVariantAnimation::valueChanged,
                          this, [this](const QVariant &value) {
-            setCardHeight(value.toInt());
+            setCardExpansionProgress(value.toDouble());
         });
 
         // At one revolution per minute, 24 FPS is visually smooth while avoiding
@@ -660,6 +660,9 @@ public:
             m_hotCornerOnly = false;
             m_waitForPointerMovementBeforeExpand = false;
             resize(CardWidth, std::max(height(), CompactHeight));
+            m_expansionProgress = std::clamp(
+                double(height() - CompactHeight) / double(ExpandedHeight - CompactHeight),
+                0.0, 1.0);
             syncLayerSurfaceGeometry();
             show();
             raise();
@@ -1122,7 +1125,7 @@ public:
         QActionGroup animationGroup(animationMenu);
         animationGroup.setExclusive(true);
         const std::array<std::pair<const char *, int>, 4> animationChoices{{
-            {"Instant", 0}, {"Fast", 140}, {"Normal", ExpandAnimationMilliseconds}, {"Slow", 360}
+            {"Instant", 0}, {"Fast", 180}, {"Normal", ExpandAnimationMilliseconds}, {"Slow", 520}
         }};
         for (const auto &[label, milliseconds] : animationChoices) {
             QAction *action = animationMenu->addAction(QString::fromLatin1(label));
@@ -1386,6 +1389,9 @@ public:
         }
 
         resize(CardWidth, std::max(height(), CompactHeight));
+        m_expansionProgress = std::clamp(
+            double(height() - CompactHeight) / double(ExpandedHeight - CompactHeight),
+            0.0, 1.0);
         syncLayerSurfaceGeometry();
         show();
         raise();
@@ -1595,11 +1601,18 @@ protected:
         painter.setOpacity(m_contentOpacity);
         drawArtworkLighting(painter, cardPath, cardRect);
 
-        const bool expanded = height() > CompactHeight + 2;
-        if (expanded) {
+        const double expansion = expansionProgress();
+        const double compactness = 1.0 - expansion;
+
+        // The expanded artwork column and divider fade in continuously rather
+        // than appearing on the first frame above compact height.
+        if (expansion > 0.001) {
+            painter.save();
+            painter.setOpacity(painter.opacity() * expansion);
             painter.setPen(QPen(usesLightAppearance() ? QColor(0, 0, 0, 48)
                                                        : QColor(255, 255, 255, 48), 0.8));
             painter.drawLine(QPointF(144, 18), QPointF(144, 146));
+            painter.restore();
         }
 
         QFont micro = font();
@@ -1610,8 +1623,13 @@ protected:
         QColor microColor = identityTextColor();
         microColor.setAlpha(245);
         painter.setFont(micro);
-        painter.setPen(microColor);
-        if (expanded) {
+
+        // The source identity glides into the expanded header; the short
+        // compact label fades away instead of being replaced abruptly.
+        if (expansion > 0.001) {
+            painter.save();
+            painter.setOpacity(painter.opacity() * expansion);
+            painter.setPen(microColor);
             drawDotMatrixText(painter, displayedPlayerIdentity(micro).toUpper(),
                               QRectF(156, 14, 168, 22), micro, microColor);
             if (m_hasMultiplePlayers) {
@@ -1619,44 +1637,57 @@ protected:
             }
             painter.setPen(QPen(accentColor(), 2.0));
             painter.drawLine(QPointF(150, 20), QPointF(150, 29));
+            painter.restore();
+        }
+
+        painter.save();
+        painter.setOpacity(painter.opacity() * compactness);
+        painter.setPen(microColor);
+        painter.drawText(QRectF(84, 7, 100, 10), Qt::AlignLeft | Qt::AlignVCenter,
+                         QStringLiteral("MEDIA / 001"));
+        painter.restore();
+
+        // This temporary index label is visible during the first part of the
+        // transition, then fades out as the enlarged artwork takes over.
+        if (expansion > 0.001) {
             painter.save();
-            // The compact card keeps its MEDIA / 001 label. The expanded
-            // identifier is a temporary detail that gently disappears as the
-            // card opens, leaving the vinyl and source label as the focus.
-            painter.setOpacity(painter.opacity() * (1.0 - expansionProgress()));
+            painter.setOpacity(painter.opacity() * compactness);
             painter.setPen(microColor);
             painter.drawText(QRectF(18, 5, 80, 10), Qt::AlignLeft | Qt::AlignVCenter,
                              QStringLiteral("MT / 001"));
             painter.restore();
-        } else {
-            painter.drawText(QRectF(84, 7, 100, 10), Qt::AlignLeft | Qt::AlignVCenter,
-                             QStringLiteral("MEDIA / 001"));
         }
 
         if (m_artworkMode == ArtworkMode::Vinyl) {
             drawVinyl(painter);
         } else if (m_artworkMode == ArtworkMode::Album) {
             drawAlbumArtwork(painter);
-        } else if (expanded) {
+        } else if (expansion > 0.001) {
+            painter.save();
+            painter.setOpacity(painter.opacity() * expansion);
             QFont markFont = font();
             markFont.setFamily(QStringLiteral("sans-serif"));
             markFont.setPixelSize(42);
             markFont.setWeight(QFont::Black);
             drawDotMatrixText(painter, QStringLiteral("MT"),
                               QRectF(22, 43, 82, 54), markFont, accentColor());
+            painter.restore();
         }
 
-        const qreal textX = expanded ? 156.0 : 84.0;
+        // Text follows a continuous path from compact to expanded placement.
+        const qreal textX = 84.0 + 72.0 * expansion;
         const qreal textWidth = CardWidth - textX - 18.0;
+        const qreal titleY = 20.0 + 23.0 * expansion;
+        const qreal artistY = 44.0 + 26.0 * expansion;
         QFont titleFont = font();
         titleFont.setFamily(QStringLiteral("sans-serif"));
-        titleFont.setPixelSize(expanded ? 19 : 16);
+        titleFont.setPixelSize(qRound(16.0 + 3.0 * expansion));
         titleFont.setWeight(QFont::DemiBold);
         painter.setFont(titleFont);
         painter.setPen(primaryTextColor());
         const QString title = QFontMetrics(titleFont).elidedText(
             m_state.title, Qt::ElideRight, int(textWidth));
-        painter.drawText(QRectF(textX, expanded ? 43 : 20, textWidth, 27),
+        painter.drawText(QRectF(textX, titleY, textWidth, 27),
                          Qt::AlignVCenter | Qt::AlignLeft, title);
 
         QFont artistFont = font();
@@ -1666,55 +1697,56 @@ protected:
         painter.setPen(secondaryTextColor());
         const QString artist = QFontMetrics(artistFont).elidedText(
             m_state.artist, Qt::ElideRight, int(textWidth));
-        painter.drawText(QRectF(textX, expanded ? 70 : 44, textWidth, 18),
+        painter.drawText(QRectF(textX, artistY, textWidth, 18),
                          Qt::AlignVCenter | Qt::AlignLeft, artist);
 
-        if (!expanded) {
+        // Controls, timestamps and the timeline rise into view with the card.
+        if (expansion > 0.001) {
+            painter.save();
+            painter.setOpacity(painter.opacity() * expansion);
+            painter.setPen(QPen(usesLightAppearance() ? QColor(0, 0, 0, 28)
+                                                       : QColor(255, 255, 255, 30), 0.7));
+            painter.drawLine(QPointF(156, 94), QPointF(CardWidth - 18, 94));
+            const auto controlRects = mediaControlRects();
+            drawPrevious(painter, controlRects[0], m_state.canGoPrevious);
+            drawPlayPause(painter, controlRects[1],
+                          m_state.isPlaying(), m_state.canPause || m_state.canPlay);
+            drawNext(painter, controlRects[2], m_state.canGoNext);
+
+            const qint64 currentPositionUsec = estimatedPositionUsec();
+            const QString elapsedText = formatTrackTime(currentPositionUsec);
+            const QString durationText = m_state.lengthUsec > 0
+                ? formatTrackTime(m_state.lengthUsec) : QStringLiteral("--:--");
+            QFont timeFont = font();
+            timeFont.setFamily(QStringLiteral("monospace"));
+            timeFont.setPixelSize(9);
+            painter.setFont(timeFont);
+            painter.setPen(mutedTextColor());
+            painter.drawText(QRectF(18, 139, 65, 12), Qt::AlignLeft | Qt::AlignVCenter,
+                             elapsedText);
+            painter.drawText(QRectF(CardWidth - 83, 139, 65, 12),
+                             Qt::AlignRight | Qt::AlignVCenter, durationText);
+
+            const QRectF progressRect(18, 153, CardWidth - 36, 2.5);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(progressTrackColor());
+            painter.drawRect(progressRect);
+            const double totalSeconds = m_state.lengthUsec > 0
+                ? double(m_state.lengthUsec) / 1000000.0 : 0.0;
+            const double currentSeconds = double(currentPositionUsec) / 1000000.0;
+            const double fraction = totalSeconds > 0.0
+                ? std::clamp(currentSeconds / totalSeconds, 0.0, 1.0) : 0.0;
+            QRectF filledProgress = progressRect;
+            filledProgress.setWidth(progressRect.width() * fraction);
+            painter.setBrush(progressBarAccentColor());
+            painter.drawRect(filledProgress);
+
+            painter.setPen(QPen(accentColor(), 2.0));
+            painter.drawLine(QPointF(CardWidth - 9, 17), QPointF(CardWidth - 9, 31));
             painter.restore();
-            return;
         }
 
-        painter.setPen(QPen(usesLightAppearance() ? QColor(0, 0, 0, 28)
-                                                   : QColor(255, 255, 255, 30), 0.7));
-        painter.drawLine(QPointF(156, 94), QPointF(CardWidth - 18, 94));
-        const auto controlRects = mediaControlRects();
-        drawPrevious(painter, controlRects[0], m_state.canGoPrevious);
-        drawPlayPause(painter, controlRects[1],
-                      m_state.isPlaying(), m_state.canPause || m_state.canPlay);
-        drawNext(painter, controlRects[2], m_state.canGoNext);
-
-        const qint64 currentPositionUsec = estimatedPositionUsec();
-        const QString elapsedText = formatTrackTime(currentPositionUsec);
-        const QString durationText = m_state.lengthUsec > 0
-            ? formatTrackTime(m_state.lengthUsec) : QStringLiteral("--:--");
-        QFont timeFont = font();
-        timeFont.setFamily(QStringLiteral("monospace"));
-        timeFont.setPixelSize(9);
-        painter.setFont(timeFont);
-        painter.setPen(mutedTextColor());
-        painter.drawText(QRectF(18, 139, 65, 12), Qt::AlignLeft | Qt::AlignVCenter,
-                         elapsedText);
-        painter.drawText(QRectF(CardWidth - 83, 139, 65, 12),
-                         Qt::AlignRight | Qt::AlignVCenter, durationText);
-
-        const QRectF progressRect(18, 153, CardWidth - 36, 2.5);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(progressTrackColor());
-        painter.drawRect(progressRect);
-        const double totalSeconds = m_state.lengthUsec > 0
-            ? double(m_state.lengthUsec) / 1000000.0 : 0.0;
-        const double currentSeconds = double(currentPositionUsec) / 1000000.0;
-        const double fraction = totalSeconds > 0.0
-            ? std::clamp(currentSeconds / totalSeconds, 0.0, 1.0) : 0.0;
-        QRectF filledProgress = progressRect;
-        filledProgress.setWidth(progressRect.width() * fraction);
-        painter.setBrush(progressBarAccentColor());
-        painter.drawRect(filledProgress);
-
-        painter.setPen(QPen(accentColor(), 2.0));
-        painter.drawLine(QPointF(CardWidth - 9, 17), QPointF(CardWidth - 9, 31));
-        // Small L-shaped registration accent at the upper-left edge of
-        // the artwork. Keep it across artwork modes as a recurring detail.
+        // Small L-shaped registration accent remains part of the compact design.
         painter.setPen(QPen(mutedTextColor(), 0.7));
         painter.drawLine(QPointF(18, 34), QPointF(26, 34));
         painter.drawLine(QPointF(18, 34), QPointF(18, 42));
@@ -1978,22 +2010,33 @@ private:
 
     double expansionProgress() const
     {
-        return std::clamp(
-            double(height() - CompactHeight) / double(ExpandedHeight - CompactHeight),
-            0.0, 1.0);
+        return std::clamp(m_expansionProgress, 0.0, 1.0);
     }
 
     QRectF currentVinylRect() const
     {
-        const double amount = expansionProgress();
+        // Only the Nothing theme gets the subtle spring overshoot. The card
+        // itself remains within its normal dimensions while the platter briefly
+        // grows past its final size and settles into place.
+        const double amount = m_visualTheme == VisualTheme::Nothing
+            ? std::clamp(m_expansionProgress, 0.0, 1.045)
+            : expansionProgress();
+        const double layoutAmount = std::clamp(amount, 0.0, 1.0);
         const double compactDiameter = CompactVinylDiameter;
         const double expandedDiameter = ExpandedVinylDiameter;
-        const double diameter = compactDiameter + (expandedDiameter - compactDiameter) * amount;
-        const double x = VinylX;
-        const double compactY = CompactVinylY;
-        const double expandedY = ExpandedVinylY;
-        const double y = compactY + (expandedY - compactY) * amount;
-        return QRectF(x, y, diameter, diameter);
+        const double diameter = compactDiameter
+            + (expandedDiameter - compactDiameter) * amount;
+
+        const double compactCenterX = VinylX + compactDiameter / 2.0;
+        const double expandedCenterX = VinylX + expandedDiameter / 2.0;
+        const double centerX = compactCenterX
+            + (expandedCenterX - compactCenterX) * layoutAmount;
+        const double compactCenterY = CompactVinylY + compactDiameter / 2.0;
+        const double expandedCenterY = ExpandedVinylY + expandedDiameter / 2.0;
+        const double centerY = compactCenterY
+            + (expandedCenterY - compactCenterY) * layoutAmount;
+        return QRectF(centerX - diameter / 2.0, centerY - diameter / 2.0,
+                      diameter, diameter);
     }
 
     bool isOverVinyl(const QPointF &point) const
@@ -2475,23 +2518,45 @@ private:
             targetHeight = ExpandedHeight;
         }
         targetHeight = std::clamp(targetHeight, CompactHeight, ExpandedHeight);
-        if (height() == targetHeight) {
+
+        const double currentProgress = expansionProgress();
+        const double targetProgress = double(targetHeight - CompactHeight)
+            / double(ExpandedHeight - CompactHeight);
+        const bool alreadyAnimating = m_heightAnimation.state() == QAbstractAnimation::Running;
+        if (!alreadyAnimating && std::abs(targetProgress - currentProgress) < 0.001) {
             return;
         }
+
         m_heightAnimation.stop();
+        m_expansionProgress = currentProgress;
         if (m_animationDurationMs <= 0) {
-            setCardHeight(targetHeight);
+            setCardExpansionProgress(targetProgress);
             return;
         }
+
         m_heightAnimation.setDuration(m_animationDurationMs);
-        m_heightAnimation.setStartValue(height());
-        m_heightAnimation.setEndValue(targetHeight);
+        if (targetProgress > currentProgress) {
+            if (m_visualTheme == VisualTheme::Nothing) {
+                QEasingCurve openingCurve(QEasingCurve::OutBack);
+                openingCurve.setOvershoot(0.42);
+                m_heightAnimation.setEasingCurve(openingCurve);
+            } else {
+                m_heightAnimation.setEasingCurve(QEasingCurve::OutCubic);
+            }
+        } else {
+            m_heightAnimation.setEasingCurve(QEasingCurve::InOutCubic);
+        }
+        m_heightAnimation.setStartValue(currentProgress);
+        m_heightAnimation.setEndValue(targetProgress);
         m_heightAnimation.start();
     }
 
-    void setCardHeight(int cardHeight)
+    void setCardExpansionProgress(double progress)
     {
-        cardHeight = std::clamp(cardHeight, CompactHeight, ExpandedHeight);
+        m_expansionProgress = progress;
+        const double layoutProgress = std::clamp(progress, 0.0, 1.0);
+        const int cardHeight = qRound(
+            CompactHeight + (ExpandedHeight - CompactHeight) * layoutProgress);
         resize(CardWidth, cardHeight);
         syncLayerSurfaceGeometry();
         update();
@@ -2524,6 +2589,7 @@ private:
         m_waitForPointerMovementBeforeExpand = false;
         m_hotCornerOnly = true;
         resize(HotCornerSize, HotCornerSize);
+        m_expansionProgress = 0.0;
         syncLayerSurfaceGeometry();
         update();
     }
@@ -2736,6 +2802,7 @@ private:
     QTimer m_transitionArtworkFallbackTimer;
     PlayerState m_pendingPlayerState;
     double m_contentOpacity = 1.0;
+    double m_expansionProgress = 0.0;
     double m_vinylResetAngle = 0.0;
     std::function<void(const QString &)> m_controlCallback;
     std::function<void(qint64)> m_seekCallback;
