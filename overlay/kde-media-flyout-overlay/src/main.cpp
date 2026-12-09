@@ -2743,15 +2743,16 @@ private:
         // column, but the rhombuses themselves remain perfectly stationary.
         constexpr qreal patternOriginX = 84.0;
         constexpr qreal patternOriginY = 8.0;
-        constexpr qreal tileWidth = 58.0;
-        constexpr qreal tileHeight = 39.0;
-        constexpr qreal sideLean = 34.0;
+        constexpr qreal tileWidth = 82.0;
+        constexpr qreal tileHeight = 62.0;
+        constexpr qreal sideLean = 58.0;
         int row = 0;
         for (qreal y = patternOriginY - tileHeight;
              y < height(); y += tileHeight, ++row) {
-            // Each row shifts horizontally by the side lean, creating the
-            // staggered, continuous parallelogram repeat from the reference.
-            const qreal rowOffset = qreal(row) * sideLean;
+            // Each lower row starts one side-lean to the left. Its horizontal
+            // edges then line up with the slanted parallelograms above it,
+            // producing the staggered, continuous repeat from the sketch.
+            const qreal rowOffset = -qreal(row) * sideLean;
             int column = 0;
             for (qreal x = patternOriginX - tileWidth - sideLean + rowOffset;
                  x < CardWidth + tileWidth; x += tileWidth, ++column) {
