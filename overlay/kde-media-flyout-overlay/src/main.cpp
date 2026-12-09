@@ -2725,50 +2725,45 @@ private:
         painter.setClipRect(patternRect, Qt::IntersectClip);
         painter.setBrush(Qt::NoBrush);
 
-        // A tessellated triangle grid gives the dark panel a little more
-        // character. Lines stay restrained, with occasional facets filled
-        // just enough to catch the eye without competing with the typography.
+        // Repeating slanted rhombuses: the top and bottom edges stay
+        // horizontal while the left and right edges lean in the same direction.
+        // This makes a calmer technical texture than the previous triangle mesh.
         const QColor patternColor = usesLightAppearance()
             ? QColor(0, 0, 0, 13)
-            : QColor(255, 255, 255, 21);
+            : QColor(255, 255, 255, 20);
         const QColor facetColor = usesLightAppearance()
-            ? QColor(0, 0, 0, 5)
-            : QColor(255, 255, 255, 9);
+            ? QColor(0, 0, 0, 6)
+            : QColor(255, 255, 255, 10);
         painter.setPen(QPen(patternColor, 0.8, Qt::SolidLine,
                             Qt::RoundCap, Qt::RoundJoin));
+        painter.setBrush(Qt::NoBrush);
 
-        constexpr qreal horizontalPitch = 24.0;
-        constexpr qreal verticalPitch = 20.8;
+        constexpr qreal tileWidth = 32.0;
+        constexpr qreal tileHeight = 23.0;
+        constexpr qreal sideLean = 8.0;
         int row = 0;
-        for (qreal y = patternRect.top() + 7.0;
-             y < patternRect.bottom() - verticalPitch; y += verticalPitch, ++row) {
-            const qreal rowOffset = (row % 2 == 0) ? 0.0 : horizontalPitch / 2.0;
-            for (qreal x = patternRect.left() - horizontalPitch + rowOffset;
-                 x < patternRect.right() + horizontalPitch; x += horizontalPitch) {
-                // Horizontal edge of the triangular lattice.
-                painter.drawLine(QPointF(x, y),
-                                 QPointF(x + horizontalPitch, y));
+        for (qreal y = patternRect.top() - tileHeight;
+             y < patternRect.bottom(); y += tileHeight, ++row) {
+            // Each new row offsets by the same amount as the slanted side,
+            // so neighbouring rhombuses meet cleanly without gaps.
+            const qreal rowOffset = qreal(row) * sideLean;
+            int column = 0;
+            for (qreal x = patternRect.left() - tileWidth - sideLean + rowOffset;
+                 x < patternRect.right() + tileWidth; x += tileWidth, ++column) {
+                QPolygonF rhombus;
+                rhombus << QPointF(x, y)
+                        << QPointF(x + tileWidth, y)
+                        << QPointF(x + tileWidth - sideLean, y + tileHeight)
+                        << QPointF(x - sideLean, y + tileHeight);
 
-                // Two diagonal edges connect this row to the staggered next row.
-                painter.drawLine(QPointF(x, y),
-                                 QPointF(x - horizontalPitch / 2.0, y + verticalPitch));
-                painter.drawLine(QPointF(x, y),
-                                 QPointF(x + horizontalPitch / 2.0, y + verticalPitch));
-
-                // Fill every sixth upward-facing facet with an almost
-                // imperceptible tint to create a little depth in the repeat.
-                const int column = qRound(
-                    (x - patternRect.left() - rowOffset) / horizontalPitch);
-                if (((column + row * 2) % 6) == 0) {
-                    QPolygonF facet;
-                    facet << QPointF(x, y)
-                          << QPointF(x + horizontalPitch, y)
-                          << QPointF(x + horizontalPitch / 2.0, y + verticalPitch);
+                // Sparse filled tiles give the repeat a little depth without
+                // turning the whole panel into a checkerboard.
+                if (((column + row * 3) % 7) == 0) {
                     painter.setBrush(facetColor);
-                    painter.setPen(QPen(patternColor, 0.8, Qt::SolidLine,
-                                        Qt::RoundCap, Qt::RoundJoin));
-                    painter.drawPolygon(facet);
+                } else {
+                    painter.setBrush(Qt::NoBrush);
                 }
+                painter.drawPolygon(rhombus);
             }
         }
         painter.restore();
