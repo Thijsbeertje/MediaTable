@@ -13,6 +13,13 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusReply>
 #include <QDBusVariant>
+#include <QDialog>
+#include <QTabWidget>
+#include <QVBoxLayout>
+#include <QRadioButton>
+#include <QButtonGroup>
+#include <QLabel>
+#include <QPushButton>
 #include <QEasingCurve>
 #include <QElapsedTimer>
 #include <QEnterEvent>
@@ -434,6 +441,7 @@ public:
     enum class ArtworkMode { Vinyl, Album, Nothing };
     enum class ThemeMode { System, Dark, Light };
     enum class AccentMode { Artwork, Red };
+    enum class VisualTheme { Classic, Nothing };
 
     explicit MediaOverlay(QWidget *parent = nullptr)
         : QWidget(parent)
@@ -451,6 +459,11 @@ public:
         } else {
             m_artworkMode = ArtworkMode::Vinyl;
         }
+
+        const QString savedVisualTheme = m_settings.value(
+            QStringLiteral("appearance/visualTheme"), QStringLiteral("nothing")).toString();
+        m_visualTheme = savedVisualTheme.compare(QStringLiteral("classic"), Qt::CaseInsensitive) == 0
+            ? VisualTheme::Classic : VisualTheme::Nothing;
 
         const QString savedAccent = m_settings.value(
             QStringLiteral("appearance/accentMode"), QStringLiteral("artwork")).toString();
@@ -816,6 +829,17 @@ public:
         return usesLightAppearance() ? QColor(164, 171, 184) : QColor(103, 111, 130);
     }
 
+    void setVisualTheme(VisualTheme theme)
+    {
+        if (m_visualTheme == theme) return;
+        m_visualTheme = theme;
+        m_settings.setValue(QStringLiteral("appearance/visualTheme"),
+                            theme == VisualTheme::Classic ? QStringLiteral("classic")
+                                                          : QStringLiteral("nothing"));
+        m_settings.sync();
+        update();
+    }
+
     void setAccentMode(AccentMode mode)
     {
         if (m_accentMode == mode) {
@@ -941,6 +965,79 @@ public:
     }
 
     void showSettingsMenu(const QPoint &globalPosition)
+    {
+        QDialog dialog(this);
+        dialog.setWindowTitle(QStringLiteral("MediaTable settings"));
+        dialog.setModal(true);
+        dialog.setMinimumWidth(430);
+        dialog.setStyleSheet(QStringLiteral(
+            "QDialog { background: %1; color: %2; }"
+            "QTabWidget::pane { border: 1px solid %3; border-radius: 8px; }"
+            "QTabBar::tab { background: %4; color: %2; padding: 9px 16px; margin-right: 3px; }"
+            "QTabBar::tab:selected { background: %5; border-bottom: 2px solid #D71921; }"
+            "QRadioButton { spacing: 9px; padding: 7px; }"
+            "QPushButton { background: %4; border: 1px solid %3; border-radius: 6px; padding: 8px 12px; }"
+        ).arg(usesLightAppearance() ? "#f7f7f7" : "#111111")
+         .arg(usesLightAppearance() ? "#171717" : "#f4f4f4")
+         .arg(usesLightAppearance() ? "#d0d0d0" : "#3a3a3a")
+         .arg(usesLightAppearance() ? "#eeeeee" : "#202020")
+         .arg(usesLightAppearance() ? "#e2e2e2" : "#303030"));
+
+        auto *root = new QVBoxLayout(&dialog);
+        auto *tabs = new QTabWidget(&dialog);
+        root->addWidget(tabs);
+        auto *themePage = new QWidget(tabs);
+        auto *layout = new QVBoxLayout(themePage);
+        auto *intro = new QLabel(QStringLiteral("Choose the visual identity used by the player card."), themePage);
+        intro->setWordWrap(true);
+        layout->addWidget(intro);
+
+        auto *group = new QButtonGroup(themePage);
+        auto *classic = new QRadioButton(QStringLiteral("Original MediaTable"), themePage);
+        auto *classicInfo = new QLabel(QStringLiteral("The original compact layout and familiar MediaTable styling."), themePage);
+        auto *nothing = new QRadioButton(QStringLiteral("Nothing-inspired"), themePage);
+        auto *nothingInfo = new QLabel(QStringLiteral("Monochrome surfaces, dot-matrix details and restrained Nothing Red accents."), themePage);
+        classicInfo->setWordWrap(true);
+        nothingInfo->setWordWrap(true);
+        classicInfo->setContentsMargins(27, 0, 0, 8);
+        nothingInfo->setContentsMargins(27, 0, 0, 8);
+        group->addButton(classic);
+        group->addButton(nothing);
+        classic->setChecked(m_visualTheme == VisualTheme::Classic);
+        nothing->setChecked(m_visualTheme == VisualTheme::Nothing);
+        layout->addWidget(classic);
+        layout->addWidget(classicInfo);
+        layout->addWidget(nothing);
+        layout->addWidget(nothingInfo);
+        layout->addStretch(1);
+        tabs->addTab(themePage, QStringLiteral("Theme"));
+
+        auto *morePage = new QWidget(tabs);
+        auto *moreLayout = new QVBoxLayout(morePage);
+        auto *moreInfo = new QLabel(QStringLiteral(
+            "Artwork, accent colour, behaviour and desktop options remain available in detailed settings."), morePage);
+        moreInfo->setWordWrap(true);
+        moreLayout->addWidget(moreInfo);
+        auto *moreButton = new QPushButton(QStringLiteral("Open detailed settings…"), morePage);
+        moreLayout->addWidget(moreButton);
+        moreLayout->addStretch(1);
+        tabs->addTab(morePage, QStringLiteral("More"));
+
+        QObject::connect(classic, &QRadioButton::toggled, &dialog, [this](bool checked) {
+            if (checked) setVisualTheme(VisualTheme::Classic);
+        });
+        QObject::connect(nothing, &QRadioButton::toggled, &dialog, [this](bool checked) {
+            if (checked) setVisualTheme(VisualTheme::Nothing);
+        });
+        QObject::connect(moreButton, &QPushButton::clicked, &dialog, [&dialog, this, globalPosition] {
+            dialog.accept();
+            QTimer::singleShot(0, this, [this, globalPosition] { showLegacySettingsMenu(globalPosition); });
+        });
+        dialog.move(globalPosition - QPoint(215, 140));
+        dialog.exec();
+    }
+
+    void showLegacySettingsMenu(const QPoint &globalPosition)
     {
         QMenu menu(this);
         const bool light = usesLightAppearance();
@@ -1448,6 +1545,73 @@ protected:
         painter.setBrush(Qt::NoBrush);
         painter.setPen(QPen(cardOutlineColor(), 0.8));
         painter.drawPath(cardPath);
+
+        if (m_visualTheme == VisualTheme::Classic) {
+            painter.save();
+            painter.setOpacity(m_contentOpacity);
+            drawArtworkLighting(painter, cardPath, cardRect);
+            if (m_artworkMode == ArtworkMode::Vinyl) drawVinyl(painter);
+            else if (m_artworkMode == ArtworkMode::Album) drawAlbumArtwork(painter);
+            const double expansion = expansionProgress();
+            const double textX = m_artworkMode == ArtworkMode::Nothing ? 18.0 : 84.0 + 61.0 * expansion;
+            const double titleY = 17.0 + 26.0 * expansion;
+            const double artistY = 43.0 + 32.0 * expansion;
+            const double textWidth = CardWidth - textX - 15.0;
+            if (expansion > 0.02) {
+                painter.save();
+                painter.setOpacity(expansion * m_contentOpacity);
+                QFont identityFont = font();
+                identityFont.setPixelSize(11);
+                painter.setFont(identityFont);
+                painter.setPen(identityTextColor());
+                painter.drawText(playerIdentityTextRect(), Qt::AlignVCenter | Qt::AlignLeft,
+                                 displayedPlayerIdentity(identityFont));
+                if (m_hasMultiplePlayers) drawPlayerSwitchButton(painter);
+                painter.restore();
+            }
+            QFont titleFont = font();
+            titleFont.setPixelSize(16);
+            titleFont.setWeight(QFont::DemiBold);
+            painter.setFont(titleFont);
+            painter.setPen(primaryTextColor());
+            painter.drawText(QRectF(textX, titleY, textWidth, 26),
+                Qt::AlignVCenter | Qt::AlignLeft,
+                QFontMetrics(titleFont).elidedText(m_state.title, Qt::ElideRight, int(textWidth)));
+            QFont artistFont = font();
+            artistFont.setPixelSize(12);
+            painter.setFont(artistFont);
+            painter.setPen(secondaryTextColor());
+            painter.drawText(QRectF(textX, artistY, textWidth, 19),
+                Qt::AlignVCenter | Qt::AlignLeft,
+                QFontMetrics(artistFont).elidedText(m_state.artist, Qt::ElideRight, int(textWidth)));
+            if (height() > CompactHeight + 2) {
+                const double shift = 56.0 * expansion;
+                drawPrevious(painter, QRectF(116 + shift, 94, 42, 38), m_state.canGoPrevious);
+                drawPlayPause(painter, QRectF(162 + shift, 94, 42, 38),
+                              m_state.isPlaying(), m_state.canPause || m_state.canPlay);
+                drawNext(painter, QRectF(208 + shift, 94, 42, 38), m_state.canGoNext);
+                const qint64 pos = estimatedPositionUsec();
+                QFont timeFont = font();
+                timeFont.setPixelSize(10);
+                painter.setFont(timeFont);
+                painter.setPen(mutedTextColor());
+                painter.drawText(QRectF(15, 135, 75, 12), Qt::AlignLeft | Qt::AlignVCenter, formatTrackTime(pos));
+                painter.drawText(QRectF(CardWidth - 90, 135, 75, 12), Qt::AlignRight | Qt::AlignVCenter,
+                    m_state.lengthUsec > 0 ? formatTrackTime(m_state.lengthUsec) : QStringLiteral("--:--"));
+                const QRectF bar(15, 153, CardWidth - 30, 3);
+                painter.setPen(Qt::NoPen);
+                painter.setBrush(progressTrackColor());
+                painter.drawRoundedRect(bar, 1.5, 1.5);
+                const double total = m_state.lengthUsec > 0 ? double(m_state.lengthUsec) : 0.0;
+                const double fraction = total > 0.0 ? std::clamp(double(pos) / total, 0.0, 1.0) : 0.0;
+                QRectF fill = bar;
+                fill.setWidth(bar.width() * fraction);
+                painter.setBrush(progressBarAccentColor());
+                painter.drawRoundedRect(fill, 1.5, 1.5);
+            }
+            painter.restore();
+            return;
+        }
 
         painter.save();
         painter.setClipPath(cardPath);
@@ -2478,6 +2642,7 @@ private:
     QNetworkAccessManager m_network;
     QSettings m_settings;
     ArtworkMode m_artworkMode = ArtworkMode::Vinyl;
+    VisualTheme m_visualTheme = VisualTheme::Nothing;
     ThemeMode m_themeMode = ThemeMode::Dark;
     AccentMode m_accentMode = AccentMode::Artwork;
     int m_backgroundOpacity = 96;
