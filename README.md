@@ -7,7 +7,7 @@ A standalone, native KDE Plasma 6 weather Plasmoid.
 Open Konsole and paste:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Thijsbeertje/MediaTable/no-weather/install-online.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Thijsbeertje/MediaTable/e11044e9686167369209695140fc4577ae0c6509/install-online.sh | bash
 ```
 
 The installer downloads the packaged widget, installs or upgrades it with `kpackagetool6`, and refreshes the Plasma service cache.
@@ -16,7 +16,7 @@ Then open **Desktop Edit Mode → Add Widgets**, search for **No Weather**, and 
 
 ## Uninstall
 
-Download the source ZIP from this branch, extract it, and run:
+Download the source tarball from this branch, extract it, and run:
 
 ```bash
 bash NoWeather/uninstall.sh
