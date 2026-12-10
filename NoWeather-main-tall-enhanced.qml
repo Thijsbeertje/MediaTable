@@ -88,7 +88,7 @@ PlasmoidItem {
         Rectangle {
             id: panel
             anchors.fill: parent
-            radius: 18
+            radius: 13
             color: "#0A0C0D"
             border.width: 1
             border.color: "#34393C"
