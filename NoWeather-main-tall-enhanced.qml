@@ -304,19 +304,24 @@ PlasmoidItem {
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 7 * 38
-                    spacing: 2
+                    Layout.minimumHeight: 7 * 38
+                    spacing: 0
                     Repeater {
                         model: root.dailyCards
-                        delegate: ColumnLayout {
+                        delegate: Item {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 36
-                            spacing: 1
+                            Layout.preferredHeight: 38
+                            Layout.minimumHeight: 38
+                            Layout.maximumHeight: 38
+
                             RowLayout {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
+                                anchors.fill: parent
+                                anchors.bottomMargin: 1
                                 spacing: 5
+
                                 Text {
                                     Layout.preferredWidth: 35
+                                    Layout.alignment: Qt.AlignVCenter
                                     text: modelData.day
                                     color: "#A3AAAD"
                                     font.family: "monospace"
@@ -326,11 +331,13 @@ PlasmoidItem {
                                 WeatherGlyph {
                                     Layout.preferredWidth: 22
                                     Layout.preferredHeight: 22
+                                    Layout.alignment: Qt.AlignVCenter
                                     weatherCode: modelData.code
                                 }
                                 Text {
                                     Layout.preferredWidth: 65
                                     Layout.maximumWidth: 65
+                                    Layout.alignment: Qt.AlignVCenter
                                     text: root.weatherDescription(modelData.code)
                                     color: "#81898D"
                                     font.pixelSize: 9
@@ -338,6 +345,7 @@ PlasmoidItem {
                                 }
                                 Text {
                                     Layout.preferredWidth: 28
+                                    Layout.alignment: Qt.AlignVCenter
                                     text: modelData.rain >= 0 ? modelData.rain + "%" : "—"
                                     color: "#7FAFC5"
                                     font.family: "monospace"
@@ -346,6 +354,7 @@ PlasmoidItem {
                                 }
                                 Text {
                                     Layout.preferredWidth: 42
+                                    Layout.alignment: Qt.AlignVCenter
                                     text: modelData.wind >= 0 ? modelData.wind + " " + root.windSuffix : "—"
                                     color: "#9AA3A6"
                                     font.pixelSize: 8
@@ -353,6 +362,7 @@ PlasmoidItem {
                                 }
                                 Text {
                                     Layout.preferredWidth: 30
+                                    Layout.alignment: Qt.AlignVCenter
                                     text: modelData.high
                                     color: "#ECEDEB"
                                     font.pixelSize: 10
@@ -361,14 +371,18 @@ PlasmoidItem {
                                 }
                                 Text {
                                     Layout.preferredWidth: 30
+                                    Layout.alignment: Qt.AlignVCenter
                                     text: modelData.low
                                     color: "#777F83"
                                     font.pixelSize: 10
                                     horizontalAlignment: Text.AlignRight
                                 }
                             }
+
                             Rectangle {
-                                Layout.fillWidth: true
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
                                 height: 1
                                 color: "#202629"
                                 visible: index < root.dailyCards.length - 1
