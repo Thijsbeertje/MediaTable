@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 REPO="Thijsbeertje/MediaTable"
-ARCHIVE_REVISION="0c7fc7781de887d164df8aa9707ef4297f8e7435"
+ARCHIVE_REVISION="ee3400335b6bbd70dad53fcd610e2c727437c957"
 ARCHIVE_URL="https://raw.githubusercontent.com/${REPO}/${ARCHIVE_REVISION}/NoWeather-0.1.1.tar.gz"
 
 for command_name in curl tar kpackagetool6; do
