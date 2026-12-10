@@ -2,15 +2,15 @@
 
 A standalone, native KDE Plasma 6 weather Plasmoid.
 
-## One-command install
+## One-command install / update
 
 Open Konsole and paste:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Thijsbeertje/MediaTable/244ed08a3284a1743e7695023d10855c2ffd97b5/install-online.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Thijsbeertje/MediaTable/b3673241cb68133e308c170f611065f97b4cd21a/install-online.sh | bash
 ```
 
-The installer downloads the base widget, installs or upgrades it with `kpackagetool6`, and applies the pinned updated QML layout with the vertical seven-day forecast and expanded weather data.
+The installer installs the base widget if needed, then downloads and applies the pinned updated QML layout with the vertical seven-day forecast and expanded weather data. Existing installations are updated in place.
 
 Then open **Desktop Edit Mode → Add Widgets**, search for **No Weather**, and add it to your desktop or panel.
 
