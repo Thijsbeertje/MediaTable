@@ -153,7 +153,7 @@ PlasmoidItem {
                         Text {
                             text: root.currentWeather ? root.formatTemperature(root.currentWeather.temperature_2m) : "—" + root.temperatureSuffix
                             color: "#F0F1EF"
-                            font.pixelSize: 54
+                            font.pixelSize: 62
                             font.weight: Font.Light
                             font.letterSpacing: -2.0
                         }
@@ -201,7 +201,7 @@ PlasmoidItem {
                             Column {
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 5
-                                Text { text: modelData.label; color: "#788084"; font.family: "monospace"; font.pixelSize: 8; font.letterSpacing: 0.8 }
+                                Text { text: modelData.label; color: "#788084"; font.family: "monospace"; font.pixelSize: 9; font.letterSpacing: 0.8 }
                                 Text { text: modelData.value; color: "#E6E8E6"; font.pixelSize: 16; font.weight: Font.Medium }
                             }
                         }
