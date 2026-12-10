@@ -305,7 +305,7 @@ PlasmoidItem {
                         Layout.preferredWidth: 36
                         Layout.maximumWidth: 36
                         text: "LOW"
-                        color: "#8A9298"
+                        color: "#8A9296"
                         font.family: "monospace"
                         font.pixelSize: 8
                         horizontalAlignment: Text.AlignHCenter
@@ -320,6 +320,7 @@ PlasmoidItem {
 
                     Repeater {
                         model: root.dailyCards
+
                         delegate: Item {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 40
@@ -333,8 +334,8 @@ PlasmoidItem {
 
                                 Text {
                                     Layout.minimumWidth: 35
-Layout.preferredWidth: 35
-Layout.maximumWidth: 35
+                                    Layout.preferredWidth: 35
+                                    Layout.maximumWidth: 35
                                     Layout.alignment: Qt.AlignVCenter
                                     text: modelData.day
                                     color: "#A3AAAD"
@@ -344,16 +345,15 @@ Layout.maximumWidth: 35
                                 }
                                 WeatherGlyph {
                                     Layout.minimumWidth: 22
-Layout.preferredWidth: 22
-Layout.maximumWidth: 22
+                                    Layout.preferredWidth: 22
+                                    Layout.maximumWidth: 22
                                     Layout.preferredHeight: 22
                                     Layout.alignment: Qt.AlignVCenter
                                     weatherCode: modelData.code
                                 }
                                 Text {
                                     Layout.minimumWidth: 55
-Layout.preferredWidth: 55
-Layout.maximumWidth: 55
+                                    Layout.preferredWidth: 55
                                     Layout.maximumWidth: 55
                                     Layout.alignment: Qt.AlignVCenter
                                     text: root.weatherDescription(modelData.code)
@@ -363,8 +363,8 @@ Layout.maximumWidth: 55
                                 }
                                 Text {
                                     Layout.minimumWidth: 36
-Layout.preferredWidth: 36
-Layout.maximumWidth: 36
+                                    Layout.preferredWidth: 36
+                                    Layout.maximumWidth: 36
                                     Layout.alignment: Qt.AlignVCenter
                                     text: modelData.rain >= 0 ? modelData.rain + "%" : "—"
                                     color: "#7FAFC5"
@@ -375,8 +375,8 @@ Layout.maximumWidth: 36
                                 }
                                 Text {
                                     Layout.minimumWidth: 50
-Layout.preferredWidth: 50
-Layout.maximumWidth: 50
+                                    Layout.preferredWidth: 50
+                                    Layout.maximumWidth: 50
                                     Layout.alignment: Qt.AlignVCenter
                                     text: modelData.wind >= 0 ? modelData.wind + " " + root.windSuffix : "—"
                                     color: "#9AA3A6"
@@ -386,8 +386,8 @@ Layout.maximumWidth: 50
                                 }
                                 Text {
                                     Layout.minimumWidth: 36
-Layout.preferredWidth: 36
-Layout.maximumWidth: 36
+                                    Layout.preferredWidth: 36
+                                    Layout.maximumWidth: 36
                                     Layout.alignment: Qt.AlignVCenter
                                     text: modelData.high
                                     color: "#ECEDEB"
@@ -398,8 +398,8 @@ Layout.maximumWidth: 36
                                 }
                                 Text {
                                     Layout.minimumWidth: 36
-Layout.preferredWidth: 36
-Layout.maximumWidth: 36
+                                    Layout.preferredWidth: 36
+                                    Layout.maximumWidth: 36
                                     Layout.alignment: Qt.AlignVCenter
                                     text: modelData.low
                                     color: "#777F83"
