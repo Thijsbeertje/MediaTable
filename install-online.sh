@@ -5,8 +5,7 @@ REPO="Thijsbeertje/MediaTable"
 ARCHIVE_REVISION="d644c4d3b333b3f94fdf15e51463640ac787d1db"
 ARCHIVE_URL="https://raw.githubusercontent.com/${REPO}/${ARCHIVE_REVISION}/NoWeather-0.1.2.tar.gz"
 
-# The package archive provides the base Plasma widget; this pinned QML patch
-# contains the newer tall layout and expanded weather data.
+# Pinned QML source containing the tall layout and expanded forecast.
 PATCH_REVISION="510ac9315a7ad92e77628b6b5a80dd2e37a1e341"
 PATCH_URL="https://raw.githubusercontent.com/${REPO}/${PATCH_REVISION}/NoWeather-main-tall-enhanced.qml"
 PACKAGE_DIR="${HOME}/.local/share/plasma/plasmoids/com.noweather.plasmoid"
@@ -22,20 +21,25 @@ done
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
-echo "Downloading No Weather base package..."
-curl --fail --location --silent --show-error --retry 3 \
-    "$ARCHIVE_URL" -o "$TMP_DIR/NoWeather.tar.gz"
+# Only install the base package when No Weather is not installed yet.
+# Existing installations are updated in place, avoiding an unnecessary
+# reinstall of the older base archive.
+if [[ ! -f "$PATCH_TARGET" ]]; then
+    echo "No existing No Weather installation found; installing base package..."
+    curl --fail --location --silent --show-error --retry 3 \
+        "$ARCHIVE_URL" -o "$TMP_DIR/NoWeather.tar.gz"
+    tar --extract --gzip --file "$TMP_DIR/NoWeather.tar.gz" --directory "$TMP_DIR"
 
-echo "Extracting and installing the Plasma 6 widget..."
-tar --extract --gzip --file "$TMP_DIR/NoWeather.tar.gz" --directory "$TMP_DIR"
+    PACKAGE_ROOT="$TMP_DIR/NoWeather"
+    if [[ ! -f "$PACKAGE_ROOT/install.sh" ]]; then
+        echo "ERROR: No Weather archive has an unexpected layout." >&2
+        exit 1
+    fi
 
-PACKAGE_ROOT="$TMP_DIR/NoWeather"
-if [[ ! -f "$PACKAGE_ROOT/install.sh" ]]; then
-    echo "ERROR: No Weather archive has an unexpected layout." >&2
-    exit 1
+    bash "$PACKAGE_ROOT/install.sh"
+else
+    echo "Existing No Weather installation found; updating it in place..."
 fi
-
-bash "$PACKAGE_ROOT/install.sh"
 
 echo "Downloading the updated forecast layout..."
 curl --fail --location --silent --show-error --retry 3 \
@@ -44,7 +48,6 @@ curl --fail --location --silent --show-error --retry 3 \
 if [[ ! -f "$PATCH_TARGET" ]]; then
     echo "ERROR: Installed No Weather QML file was not found at:" >&2
     echo "  $PATCH_TARGET" >&2
-    echo "The base package may have installed to a different location." >&2
     exit 1
 fi
 
