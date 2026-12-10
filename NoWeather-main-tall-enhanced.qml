@@ -23,8 +23,8 @@ PlasmoidItem {
 
     // One preferred width for every forecast column: GridLayout distributes
     // available space evenly across all seven tracks.
-    readonly property int forecastColumnSpacing: 5
-    readonly property int forecastCellPreferredWidth: 40
+    readonly property int forecastColumnSpacing: 2
+    readonly property int forecastCellPreferredWidth: 42
     readonly property int forecastIconSize: 18
 
     property string resolvedLocation: ""
@@ -219,15 +219,15 @@ PlasmoidItem {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 16
-                    Text { text: "HOURLY FORECAST"; color: "#8A9296"; font.family: "monospace"; font.pixelSize: 10; font.weight: Font.DemiBold; font.letterSpacing: 1.0 }
+                    Text { text: "HOURLY FORECAST"; color: "#8A9296"; font.family: "monospace"; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 1.0 }
                     Item { Layout.fillWidth: true }
-                    Text { text: "NEXT 6H"; color: "#D71921"; font.family: "monospace"; font.pixelSize: 9; font.letterSpacing: 0.7 }
+                    Text { text: "NEXT 6H"; color: "#D71921"; font.family: "monospace"; font.pixelSize: 10; font.letterSpacing: 0.7 }
                 }
 
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 60
-                    Layout.minimumHeight: 60
+                    Layout.preferredHeight: 68
+                    Layout.minimumHeight: 68
                     spacing: 0
                     Repeater {
                         model: root.hourlyCards
@@ -238,15 +238,15 @@ PlasmoidItem {
                             Column {
                                 anchors.centerIn: parent
                                 spacing: 1
-                                Text { text: modelData.time; color: "#81898D"; font.pixelSize: 9; anchors.horizontalCenter: parent.horizontalCenter }
+                                Text { text: modelData.time; color: "#81898D"; font.pixelSize: 11; anchors.horizontalCenter: parent.horizontalCenter }
                                 WeatherGlyph {
-                                    width: 24
-                                    height: 24
+                                    width: 28
+                                    height: 28
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     weatherCode: modelData.code
                                 }
-                                Text { text: modelData.temperature; color: "#ECEDEB"; font.pixelSize: 11; font.weight: Font.Medium; anchors.horizontalCenter: parent.horizontalCenter }
-                                Text { text: modelData.precipitation >= 0 ? modelData.precipitation + "%" : ""; color: "#D71921"; font.family: "monospace"; font.pixelSize: 8; anchors.horizontalCenter: parent.horizontalCenter }
+                                Text { text: modelData.temperature; color: "#ECEDEB"; font.pixelSize: 13; font.weight: Font.Medium; anchors.horizontalCenter: parent.horizontalCenter }
+                                Text { text: modelData.precipitation >= 0 ? modelData.precipitation + "%" : ""; color: "#D71921"; font.family: "monospace"; font.pixelSize: 10; anchors.horizontalCenter: parent.horizontalCenter }
                             }
                         }
                     }
@@ -263,8 +263,9 @@ PlasmoidItem {
                 GridLayout {
                     id: dailyForecastGrid
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 16 + root.dailyCards.length * 46
-                    Layout.minimumHeight: 16 + root.dailyCards.length * 46
+                    Layout.preferredHeight: 16 + root.dailyCards.length * 48
+                    Layout.minimumHeight: 16 + root.dailyCards.length * 48
+                    Layout.fillHeight: true
                     columns: 7
                     columnSpacing: root.forecastColumnSpacing
                     rowSpacing: 0
@@ -279,7 +280,7 @@ PlasmoidItem {
                         text: "7 DAY OUTLOOK"
                         color: "#8A9296"
                         font.family: "monospace"
-                        font.pixelSize: 10
+                        font.pixelSize: 12
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.0
                     }
@@ -290,7 +291,7 @@ PlasmoidItem {
                         text: "RAIN"
                         color: "#7FAFC5"
                         font.family: "monospace"
-                        font.pixelSize: 9
+                        font.pixelSize: 10
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
@@ -301,7 +302,7 @@ PlasmoidItem {
                         text: "WIND"
                         color: "#8A9296"
                         font.family: "monospace"
-                        font.pixelSize: 9
+                        font.pixelSize: 10
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
@@ -312,7 +313,7 @@ PlasmoidItem {
                         text: "HIGH"
                         color: "#8A9296"
                         font.family: "monospace"
-                        font.pixelSize: 9
+                        font.pixelSize: 10
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
@@ -323,7 +324,7 @@ PlasmoidItem {
                         text: "LOW"
                         color: "#8A9296"
                         font.family: "monospace"
-                        font.pixelSize: 9
+                        font.pixelSize: 10
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
@@ -333,9 +334,9 @@ PlasmoidItem {
                         delegate: Item {
                             Layout.fillWidth: true
                             Layout.preferredWidth: root.forecastCellPreferredWidth
-                            Layout.minimumHeight: 46
-                            Layout.preferredHeight: 46
-                            Layout.maximumHeight: 46
+                            Layout.minimumHeight: 48
+                            Layout.preferredHeight: 48
+                            Layout.fillHeight: true
                             Layout.alignment: Qt.AlignVCenter
 
                             Text {
@@ -369,8 +370,6 @@ PlasmoidItem {
                         font.pixelSize: 11
                     }
                 }
-
-                Item { Layout.fillHeight: true; Layout.minimumHeight: 2 }
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -557,13 +556,13 @@ PlasmoidItem {
         for (let i = 0; i < days.length; ++i) {
             const day = days[i];
             cells.push(
-                { kind: "day", text: day.day, color: "#A3AAAD", fontSize: 12, monospace: true, bold: true },
+                { kind: "day", text: day.day, color: "#A3AAAD", fontSize: 13, monospace: true, bold: true },
                 { kind: "icon", code: day.code, color: "transparent", fontSize: 1 },
-                { kind: "description", text: weatherDescription(day.code), color: "#A0A7AA", fontSize: 11, monospace: false },
-                { kind: "rain", text: day.rain >= 0 ? day.rain + "%" : "—", color: "#7FAFC5", fontSize: 12, monospace: true },
+                { kind: "description", text: weatherDescription(day.code), color: "#A0A7AA", fontSize: 12, monospace: false },
+                { kind: "rain", text: day.rain >= 0 ? day.rain + "%" : "—", color: "#7FAFC5", fontSize: 13, monospace: true },
                 { kind: "wind", text: day.wind >= 0 ? day.wind + " " + windSuffix : "—", color: "#A6ADB0", fontSize: 10, monospace: false },
-                { kind: "high", text: day.high, color: "#ECEDEB", fontSize: 12, monospace: true, bold: true },
-                { kind: "low", text: day.low, color: "#929A9E", fontSize: 12, monospace: true }
+                { kind: "high", text: day.high, color: "#ECEDEB", fontSize: 13, monospace: true, bold: true },
+                { kind: "low", text: day.low, color: "#929A9E", fontSize: 13, monospace: true }
             );
         }
         dailyGridCells = cells;
