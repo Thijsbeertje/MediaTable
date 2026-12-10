@@ -19,6 +19,18 @@ PlasmoidItem {
     property var dailyWeather: null
     property var hourlyCards: []
     property var dailyCards: []
+    property var dailyGridCells: []
+
+    // Shared column metrics used by the single seven-day GridLayout.
+    readonly property int forecastColumnSpacing: 5
+    readonly property int forecastDayWidth: 35
+    readonly property int forecastIconWidth: 22
+    readonly property int forecastDescriptionWidth: 55
+    readonly property int forecastRainWidth: 36
+    readonly property int forecastWindWidth: 50
+    readonly property int forecastHighWidth: 36
+    readonly property int forecastLowWidth: 36
+
     property string resolvedLocation: ""
     property string lastUpdated: ""
     property string errorMessage: ""
@@ -254,15 +266,20 @@ PlasmoidItem {
 
                 Rectangle { Layout.fillWidth: true; height: 1; color: "#303538" }
 
-                RowLayout {
+                GridLayout {
+                    id: dailyForecastGrid
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 16
-                    spacing: 5
+                    Layout.preferredHeight: 16 + root.dailyCards.length * 40
+                    Layout.minimumHeight: 16 + root.dailyCards.length * 40
+                    columns: 7
+                    columnSpacing: root.forecastColumnSpacing
+                    rowSpacing: 0
 
+                    // This title spans the first three columns (day, icon, description).
                     Text {
-                        Layout.minimumWidth: 122
-                        Layout.preferredWidth: 122
-                        Layout.maximumWidth: 122
+                        Layout.columnSpan: 3
+                        Layout.preferredHeight: 16
+                        Layout.alignment: Qt.AlignVCenter
                         text: "7 DAY OUTLOOK"
                         color: "#8A9296"
                         font.family: "monospace"
@@ -271,156 +288,90 @@ PlasmoidItem {
                         font.letterSpacing: 1.0
                     }
                     Text {
-                        Layout.minimumWidth: 36
-                        Layout.preferredWidth: 36
-                        Layout.maximumWidth: 36
+                        Layout.minimumWidth: root.forecastRainWidth
+                        Layout.preferredWidth: root.forecastRainWidth
+                        Layout.maximumWidth: root.forecastRainWidth
+                        Layout.preferredHeight: 16
                         text: "RAIN"
                         color: "#7FAFC5"
                         font.family: "monospace"
                         font.pixelSize: 8
                         horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
                     }
                     Text {
-                        Layout.minimumWidth: 50
-                        Layout.preferredWidth: 50
-                        Layout.maximumWidth: 50
+                        Layout.minimumWidth: root.forecastWindWidth
+                        Layout.preferredWidth: root.forecastWindWidth
+                        Layout.maximumWidth: root.forecastWindWidth
+                        Layout.preferredHeight: 16
                         text: "WIND"
                         color: "#8A9296"
                         font.family: "monospace"
                         font.pixelSize: 8
                         horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
                     }
                     Text {
-                        Layout.minimumWidth: 36
-                        Layout.preferredWidth: 36
-                        Layout.maximumWidth: 36
+                        Layout.minimumWidth: root.forecastHighWidth
+                        Layout.preferredWidth: root.forecastHighWidth
+                        Layout.maximumWidth: root.forecastHighWidth
+                        Layout.preferredHeight: 16
                         text: "HIGH"
                         color: "#8A9296"
                         font.family: "monospace"
                         font.pixelSize: 8
                         horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
                     }
                     Text {
-                        Layout.minimumWidth: 36
-                        Layout.preferredWidth: 36
-                        Layout.maximumWidth: 36
+                        Layout.minimumWidth: root.forecastLowWidth
+                        Layout.preferredWidth: root.forecastLowWidth
+                        Layout.maximumWidth: root.forecastLowWidth
+                        Layout.preferredHeight: 16
                         text: "LOW"
                         color: "#8A9296"
                         font.family: "monospace"
                         font.pixelSize: 8
                         horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
                     }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 7 * 40
-                    Layout.minimumHeight: 7 * 40
-                    spacing: 0
 
                     Repeater {
-                        model: root.dailyCards
-
+                        model: root.dailyGridCells
                         delegate: Item {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 40
+                            Layout.minimumWidth: modelData.width
+                            Layout.preferredWidth: modelData.width
+                            Layout.maximumWidth: modelData.width
                             Layout.minimumHeight: 40
+                            Layout.preferredHeight: 40
                             Layout.maximumHeight: 40
+                            Layout.alignment: Qt.AlignVCenter
 
-                            RowLayout {
+                            Text {
                                 anchors.fill: parent
-                                anchors.bottomMargin: 1
-                                spacing: 5
-
-                                Text {
-                                    Layout.minimumWidth: 35
-                                    Layout.preferredWidth: 35
-                                    Layout.maximumWidth: 35
-                                    Layout.alignment: Qt.AlignVCenter
-                                    text: modelData.day
-                                    color: "#A3AAAD"
-                                    font.family: "monospace"
-                                    font.pixelSize: 10
-                                    font.weight: Font.DemiBold
-                                }
-                                WeatherGlyph {
-                                    Layout.minimumWidth: 22
-                                    Layout.preferredWidth: 22
-                                    Layout.maximumWidth: 22
-                                    Layout.preferredHeight: 22
-                                    Layout.alignment: Qt.AlignVCenter
-                                    weatherCode: modelData.code
-                                }
-                                Text {
-                                    Layout.minimumWidth: 55
-                                    Layout.preferredWidth: 55
-                                    Layout.maximumWidth: 55
-                                    Layout.alignment: Qt.AlignVCenter
-                                    text: root.weatherDescription(modelData.code)
-                                    color: "#81898D"
-                                    font.pixelSize: 10
-                                    elide: Text.ElideRight
-                                }
-                                Text {
-                                    Layout.minimumWidth: 36
-                                    Layout.preferredWidth: 36
-                                    Layout.maximumWidth: 36
-                                    Layout.alignment: Qt.AlignVCenter
-                                    text: modelData.rain >= 0 ? modelData.rain + "%" : "—"
-                                    color: "#7FAFC5"
-                                    font.family: "monospace"
-                                    font.pixelSize: 10
-                                    horizontalAlignment: Text.AlignHCenter
-                                    verticalAlignment: Text.AlignVCenter
-                                }
-                                Text {
-                                    Layout.minimumWidth: 50
-                                    Layout.preferredWidth: 50
-                                    Layout.maximumWidth: 50
-                                    Layout.alignment: Qt.AlignVCenter
-                                    text: modelData.wind >= 0 ? modelData.wind + " " + root.windSuffix : "—"
-                                    color: "#9AA3A6"
-                                    font.pixelSize: 9
-                                    horizontalAlignment: Text.AlignHCenter
-                                    verticalAlignment: Text.AlignVCenter
-                                }
-                                Text {
-                                    Layout.minimumWidth: 36
-                                    Layout.preferredWidth: 36
-                                    Layout.maximumWidth: 36
-                                    Layout.alignment: Qt.AlignVCenter
-                                    text: modelData.high
-                                    color: "#ECEDEB"
-                                    font.pixelSize: 10
-                                    font.weight: Font.DemiBold
-                                    horizontalAlignment: Text.AlignHCenter
-                                    verticalAlignment: Text.AlignVCenter
-                                }
-                                Text {
-                                    Layout.minimumWidth: 36
-                                    Layout.preferredWidth: 36
-                                    Layout.maximumWidth: 36
-                                    Layout.alignment: Qt.AlignVCenter
-                                    text: modelData.low
-                                    color: "#777F83"
-                                    font.pixelSize: 10
-                                    horizontalAlignment: Text.AlignHCenter
-                                    verticalAlignment: Text.AlignVCenter
-                                }
+                                visible: modelData.kind !== "icon"
+                                text: modelData.text
+                                color: modelData.color
+                                font.family: modelData.monospace ? "monospace" : "sans-serif"
+                                font.pixelSize: modelData.fontSize
+                                font.weight: modelData.bold ? Font.DemiBold : Font.Normal
+                                horizontalAlignment: modelData.centered ? Text.AlignHCenter : Text.AlignLeft
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideRight
                             }
-
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                                height: 1
-                                color: "#202629"
-                                visible: index < root.dailyCards.length - 1
+                            WeatherGlyph {
+                                visible: modelData.kind === "icon"
+                                anchors.centerIn: parent
+                                width: root.forecastIconWidth
+                                height: root.forecastIconWidth
+                                weatherCode: modelData.code
                             }
                         }
                     }
 
                     Text {
+                        Layout.columnSpan: 7
+                        Layout.preferredHeight: 20
                         visible: root.dailyCards.length === 0 && !root.loading && root.locationQuery.length > 0
                         text: root.errorMessage || "Daily forecast unavailable"
                         color: "#90979A"
@@ -496,6 +447,7 @@ PlasmoidItem {
             dailyWeather = null;
             hourlyCards = [];
             dailyCards = [];
+            dailyGridCells = [];
             resolvedLocation = "";
             errorMessage = "";
             loading = false;
@@ -609,6 +561,21 @@ PlasmoidItem {
             }
         }
         dailyCards = days;
+
+        const cells = [];
+        for (let i = 0; i < days.length; ++i) {
+            const day = days[i];
+            cells.push(
+                { kind: "day", text: day.day, width: forecastDayWidth, color: "#A3AAAD", fontSize: 10, monospace: true, bold: true, centered: false },
+                { kind: "icon", code: day.code, width: forecastIconWidth },
+                { kind: "description", text: weatherDescription(day.code), width: forecastDescriptionWidth, color: "#81898D", fontSize: 10, monospace: false, centered: false },
+                { kind: "rain", text: day.rain >= 0 ? day.rain + "%" : "—", width: forecastRainWidth, color: "#7FAFC5", fontSize: 10, monospace: true, centered: true },
+                { kind: "wind", text: day.wind >= 0 ? day.wind + " " + windSuffix : "—", width: forecastWindWidth, color: "#9AA3A6", fontSize: 9, monospace: false, centered: true },
+                { kind: "high", text: day.high, width: forecastHighWidth, color: "#ECEDEB", fontSize: 10, monospace: true, bold: true, centered: true },
+                { kind: "low", text: day.low, width: forecastLowWidth, color: "#777F83", fontSize: 10, monospace: true, centered: true }
+            );
+        }
+        dailyGridCells = cells;
     }
 
     Timer {
