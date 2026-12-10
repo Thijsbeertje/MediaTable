@@ -7,7 +7,7 @@ A standalone, native KDE Plasma 6 weather Plasmoid.
 Open Konsole and paste:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Thijsbeertje/MediaTable/b3673241cb68133e308c170f611065f97b4cd21a/install-online.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Thijsbeertje/MediaTable/e51f29cd772d5573c725c5d37b06414ae222f6b2/install-online.sh | bash
 ```
 
 The installer installs the base widget if needed, then downloads and applies the pinned updated QML layout with the vertical seven-day forecast and expanded weather data. Existing installations are updated in place.
