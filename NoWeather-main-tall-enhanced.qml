@@ -265,8 +265,8 @@ PlasmoidItem {
                 GridLayout {
                     id: dailyForecastGrid
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 16 + root.dailyCards.length * 44
-                    Layout.minimumHeight: 16 + root.dailyCards.length * 44
+                    Layout.preferredHeight: 16 + root.dailyCards.length * 46
+                    Layout.minimumHeight: 16 + root.dailyCards.length * 46
                     columns: 7
                     columnSpacing: root.forecastColumnSpacing
                     rowSpacing: 0
@@ -335,9 +335,9 @@ PlasmoidItem {
                         delegate: Item {
                             Layout.fillWidth: true
                             Layout.preferredWidth: root.forecastCellPreferredWidth
-                            Layout.minimumHeight: 44
-                            Layout.preferredHeight: 44
-                            Layout.maximumHeight: 44
+                            Layout.minimumHeight: 46
+                            Layout.preferredHeight: 46
+                            Layout.maximumHeight: 46
                             Layout.alignment: Qt.AlignVCenter
 
                             Text {
@@ -559,13 +559,13 @@ PlasmoidItem {
         for (let i = 0; i < days.length; ++i) {
             const day = days[i];
             cells.push(
-                { kind: "day", text: day.day, color: "#A3AAAD", fontSize: 11, monospace: true, bold: true },
+                { kind: "day", text: day.day, color: "#A3AAAD", fontSize: 12, monospace: true, bold: true },
                 { kind: "icon", code: day.code, color: "transparent", fontSize: 1 },
-                { kind: "description", text: weatherDescription(day.code), color: "#A0A7AA", fontSize: 10, monospace: false },
-                { kind: "rain", text: day.rain >= 0 ? day.rain + "%" : "—", color: "#7FAFC5", fontSize: 11, monospace: true },
-                { kind: "wind", text: day.wind >= 0 ? day.wind + " " + windSuffix : "—", color: "#A6ADB0", fontSize: 9, monospace: false },
-                { kind: "high", text: day.high, color: "#ECEDEB", fontSize: 11, monospace: true, bold: true },
-                { kind: "low", text: day.low, color: "#929A9E", fontSize: 11, monospace: true }
+                { kind: "description", text: weatherDescription(day.code), color: "#A0A7AA", fontSize: 11, monospace: false },
+                { kind: "rain", text: day.rain >= 0 ? day.rain + "%" : "—", color: "#7FAFC5", fontSize: 12, monospace: true },
+                { kind: "wind", text: day.wind >= 0 ? day.wind + " " + windSuffix : "—", color: "#A6ADB0", fontSize: 10, monospace: false },
+                { kind: "high", text: day.high, color: "#ECEDEB", fontSize: 12, monospace: true, bold: true },
+                { kind: "low", text: day.low, color: "#929A9E", fontSize: 12, monospace: true }
             );
         }
         dailyGridCells = cells;
