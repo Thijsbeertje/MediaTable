@@ -30,7 +30,16 @@ toolbox run --container "$CONTAINER" -- sudo dnf install -y \
   layer-shell-qt layer-shell-qt-devel
 
 echo "Stopping any running MediaTable before updating..."
-toolbox run --container "$CONTAINER" -- pkill -f "[k]de-media-flyout-overlay" 2>/dev/null || true
+toolbox run --container "$CONTAINER" -- bash -lc '
+for process_dir in /proc/[0-9]*; do
+  executable="$(readlink "$process_dir/exe" 2>/dev/null)" || continue
+  if [[ "${executable##*/}" == "kde-media-flyout-overlay" ]]; then
+    process_id="${process_dir##*/}"
+    echo "Stopping MediaTable process $process_id"
+    kill "$process_id" 2>/dev/null || true
+  fi
+done
+'
 
 echo "Building MediaTable..."
 toolbox run --container "$CONTAINER" -- cmake \
