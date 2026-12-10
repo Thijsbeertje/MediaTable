@@ -257,9 +257,48 @@ PlasmoidItem {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 16
-                    Text { text: "7 DAY OUTLOOK"; color: "#8A9296"; font.family: "monospace"; font.pixelSize: 10; font.weight: Font.DemiBold; font.letterSpacing: 1.0 }
-                    Item { Layout.fillWidth: true }
-                    Text { text: "RAIN%  WIND  HIGH / LOW"; color: "#666E72"; font.family: "monospace"; font.pixelSize: 8; font.letterSpacing: 0.2 }
+                    spacing: 5
+                    Text {
+                        Layout.preferredWidth: 132
+                        text: "7 DAY OUTLOOK"
+                        color: "#8A9296"
+                        font.family: "monospace"
+                        font.pixelSize: 10
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 1.0
+                    }
+                    Text {
+                        Layout.preferredWidth: 28
+                        text: "RAIN"
+                        color: "#7FAFC5"
+                        font.family: "monospace"
+                        font.pixelSize: 8
+                        horizontalAlignment: Text.AlignRight
+                    }
+                    Text {
+                        Layout.preferredWidth: 42
+                        text: "WIND"
+                        color: "#8A9296"
+                        font.family: "monospace"
+                        font.pixelSize: 8
+                        horizontalAlignment: Text.AlignRight
+                    }
+                    Text {
+                        Layout.preferredWidth: 30
+                        text: "HIGH"
+                        color: "#8A9296"
+                        font.family: "monospace"
+                        font.pixelSize: 8
+                        horizontalAlignment: Text.AlignRight
+                    }
+                    Text {
+                        Layout.preferredWidth: 30
+                        text: "LOW"
+                        color: "#8A9296"
+                        font.family: "monospace"
+                        font.pixelSize: 8
+                        horizontalAlignment: Text.AlignRight
+                    }
                 }
 
                 ColumnLayout {
@@ -290,7 +329,8 @@ PlasmoidItem {
                                     weatherCode: modelData.code
                                 }
                                 Text {
-                                    Layout.fillWidth: true
+                                    Layout.preferredWidth: 65
+                                    Layout.maximumWidth: 65
                                     text: root.weatherDescription(modelData.code)
                                     color: "#81898D"
                                     font.pixelSize: 9
