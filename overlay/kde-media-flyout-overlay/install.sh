@@ -25,7 +25,7 @@ fi
 
 echo "Installing build dependencies inside Toolbox (not on the immutable host)..."
 toolbox run --container "$CONTAINER" -- sudo dnf install -y \
-  cmake gcc-c++ make \
+  cmake gcc-c++ make procps-ng \
   qt6-qtbase-devel qt6-qtwayland \
   layer-shell-qt layer-shell-qt-devel
 
