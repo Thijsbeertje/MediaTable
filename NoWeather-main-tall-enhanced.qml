@@ -567,7 +567,7 @@ PlasmoidItem {
             const day = days[i];
             cells.push(
                 { kind: "day", text: day.day, width: forecastDayWidth, color: "#A3AAAD", fontSize: 10, monospace: true, bold: true, centered: false },
-                { kind: "icon", code: day.code, width: forecastIconWidth },
+                { kind: "icon", code: day.code, width: forecastIconWidth, text: "", color: "transparent", fontSize: 1, monospace: false, bold: false, centered: true },
                 { kind: "description", text: weatherDescription(day.code), width: forecastDescriptionWidth, color: "#81898D", fontSize: 10, monospace: false, centered: false },
                 { kind: "rain", text: day.rain >= 0 ? day.rain + "%" : "—", width: forecastRainWidth, color: "#7FAFC5", fontSize: 10, monospace: true, centered: true },
                 { kind: "wind", text: day.wind >= 0 ? day.wind + " " + windSuffix : "—", width: forecastWindWidth, color: "#9AA3A6", fontSize: 9, monospace: false, centered: true },
