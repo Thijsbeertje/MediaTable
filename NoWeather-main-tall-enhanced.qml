@@ -7,9 +7,9 @@ PlasmoidItem {
     id: root
 
     // Tall desktop-first proportions for a left-side widget column.
-    width: 420
+    width: 330
     height: 800
-    Layout.minimumWidth: 360
+    Layout.minimumWidth: 320
     Layout.minimumHeight: 650
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
@@ -72,9 +72,9 @@ PlasmoidItem {
     }
 
     fullRepresentation: Item {
-        Layout.minimumWidth: 360
+        Layout.minimumWidth: 320
         Layout.minimumHeight: 650
-        Layout.preferredWidth: 420
+        Layout.preferredWidth: 330
         Layout.preferredHeight: 800
 
         Rectangle {
@@ -114,7 +114,7 @@ PlasmoidItem {
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 19
+                anchors.margins: 12
                 spacing: 9
 
                 RowLayout {
@@ -153,7 +153,7 @@ PlasmoidItem {
                         Text {
                             text: root.currentWeather ? root.formatTemperature(root.currentWeather.temperature_2m) : "—" + root.temperatureSuffix
                             color: "#F0F1EF"
-                            font.pixelSize: 62
+                            font.pixelSize: 54
                             font.weight: Font.Light
                             font.letterSpacing: -2.0
                         }
@@ -213,9 +213,9 @@ PlasmoidItem {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 16
-                    Text { text: "HOURLY FORECAST"; color: "#8A9296"; font.family: "monospace"; font.pixelSize: 9; font.weight: Font.DemiBold; font.letterSpacing: 1.0 }
+                    Text { text: "HOURLY FORECAST"; color: "#8A9296"; font.family: "monospace"; font.pixelSize: 10; font.weight: Font.DemiBold; font.letterSpacing: 1.0 }
                     Item { Layout.fillWidth: true }
-                    Text { text: "NEXT 6H"; color: "#D71921"; font.family: "monospace"; font.pixelSize: 8; font.letterSpacing: 0.7 }
+                    Text { text: "NEXT 6H"; color: "#D71921"; font.family: "monospace"; font.pixelSize: 9; font.letterSpacing: 0.7 }
                 }
 
                 RowLayout {
@@ -232,15 +232,15 @@ PlasmoidItem {
                             Column {
                                 anchors.centerIn: parent
                                 spacing: 1
-                                Text { text: modelData.time; color: "#81898D"; font.pixelSize: 8; anchors.horizontalCenter: parent.horizontalCenter }
+                                Text { text: modelData.time; color: "#81898D"; font.pixelSize: 9; anchors.horizontalCenter: parent.horizontalCenter }
                                 WeatherGlyph {
-                                    width: 22
-                                    height: 22
+                                    width: 24
+                                    height: 24
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     weatherCode: modelData.code
                                 }
-                                Text { text: modelData.temperature; color: "#ECEDEB"; font.pixelSize: 10; font.weight: Font.Medium; anchors.horizontalCenter: parent.horizontalCenter }
-                                Text { text: modelData.precipitation >= 0 ? modelData.precipitation + "%" : ""; color: "#D71921"; font.family: "monospace"; font.pixelSize: 7; anchors.horizontalCenter: parent.horizontalCenter }
+                                Text { text: modelData.temperature; color: "#ECEDEB"; font.pixelSize: 11; font.weight: Font.Medium; anchors.horizontalCenter: parent.horizontalCenter }
+                                Text { text: modelData.precipitation >= 0 ? modelData.precipitation + "%" : ""; color: "#D71921"; font.family: "monospace"; font.pixelSize: 8; anchors.horizontalCenter: parent.horizontalCenter }
                             }
                         }
                     }
@@ -257,9 +257,9 @@ PlasmoidItem {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 16
-                    Text { text: "7 DAY OUTLOOK"; color: "#8A9296"; font.family: "monospace"; font.pixelSize: 9; font.weight: Font.DemiBold; font.letterSpacing: 1.0 }
+                    Text { text: "7 DAY OUTLOOK"; color: "#8A9296"; font.family: "monospace"; font.pixelSize: 10; font.weight: Font.DemiBold; font.letterSpacing: 1.0 }
                     Item { Layout.fillWidth: true }
-                    Text { text: "RAIN%   WIND   HIGH / LOW"; color: "#666E72"; font.family: "monospace"; font.pixelSize: 7; font.letterSpacing: 0.2 }
+                    Text { text: "RAIN%  WIND  HIGH / LOW"; color: "#666E72"; font.family: "monospace"; font.pixelSize: 8; font.letterSpacing: 0.2 }
                 }
 
                 ColumnLayout {
@@ -275,29 +275,29 @@ PlasmoidItem {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
-                                spacing: 8
+                                spacing: 5
                                 Text {
-                                    Layout.preferredWidth: 48
+                                    Layout.preferredWidth: 35
                                     text: modelData.day
                                     color: "#A3AAAD"
                                     font.family: "monospace"
-                                    font.pixelSize: 9
+                                    font.pixelSize: 10
                                     font.weight: Font.DemiBold
                                 }
                                 WeatherGlyph {
-                                    Layout.preferredWidth: 26
-                                    Layout.preferredHeight: 26
+                                    Layout.preferredWidth: 22
+                                    Layout.preferredHeight: 22
                                     weatherCode: modelData.code
                                 }
                                 Text {
                                     Layout.fillWidth: true
                                     text: root.weatherDescription(modelData.code)
                                     color: "#81898D"
-                                    font.pixelSize: 10
+                                    font.pixelSize: 9
                                     elide: Text.ElideRight
                                 }
                                 Text {
-                                    Layout.preferredWidth: 34
+                                    Layout.preferredWidth: 28
                                     text: modelData.rain >= 0 ? modelData.rain + "%" : "—"
                                     color: "#7FAFC5"
                                     font.family: "monospace"
@@ -305,25 +305,25 @@ PlasmoidItem {
                                     horizontalAlignment: Text.AlignRight
                                 }
                                 Text {
-                                    Layout.preferredWidth: 54
+                                    Layout.preferredWidth: 42
                                     text: modelData.wind >= 0 ? modelData.wind + " " + root.windSuffix : "—"
                                     color: "#9AA3A6"
-                                    font.pixelSize: 9
+                                    font.pixelSize: 8
                                     horizontalAlignment: Text.AlignRight
                                 }
                                 Text {
-                                    Layout.preferredWidth: 38
+                                    Layout.preferredWidth: 30
                                     text: modelData.high
                                     color: "#ECEDEB"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 10
                                     font.weight: Font.DemiBold
                                     horizontalAlignment: Text.AlignRight
                                 }
                                 Text {
-                                    Layout.preferredWidth: 38
+                                    Layout.preferredWidth: 30
                                     text: modelData.low
                                     color: "#777F83"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 10
                                     horizontalAlignment: Text.AlignRight
                                 }
                             }
