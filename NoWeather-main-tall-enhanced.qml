@@ -190,8 +190,6 @@ PlasmoidItem {
                     }
                 }
 
-                Rectangle { Layout.fillWidth: true; height: 1; color: "#303538" }
-
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 54
