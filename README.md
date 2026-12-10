@@ -7,7 +7,7 @@ A standalone, native KDE Plasma 6 weather Plasmoid.
 Open Konsole and paste:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Thijsbeertje/MediaTable/e11044e9686167369209695140fc4577ae0c6509/install-online.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Thijsbeertje/MediaTable/627a175698670635e1ea331800401be4b1f92a1f/install-online.sh | bash
 ```
 
 The installer downloads the packaged widget, installs or upgrades it with `kpackagetool6`, and refreshes the Plasma service cache.
