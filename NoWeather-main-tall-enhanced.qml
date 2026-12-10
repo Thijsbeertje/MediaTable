@@ -8,7 +8,7 @@ PlasmoidItem {
 
     // Tall desktop-first proportions for a left-side widget column.
     width: 330
-    height: 800
+    height: 768
     Layout.minimumWidth: 320
     Layout.minimumHeight: 650
 
@@ -89,7 +89,7 @@ PlasmoidItem {
         Layout.minimumWidth: 320
         Layout.minimumHeight: 650
         Layout.preferredWidth: 330
-        Layout.preferredHeight: 800
+        Layout.preferredHeight: 768
 
         Rectangle {
             id: panel
@@ -268,9 +268,9 @@ PlasmoidItem {
                 GridLayout {
                     id: dailyForecastGrid
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 16 + root.dailyCards.length * 48
-                    Layout.minimumHeight: 16 + root.dailyCards.length * 48
-                    Layout.fillHeight: true
+                    Layout.preferredHeight: 16 + root.dailyCards.length * 44
+                    Layout.minimumHeight: 16 + root.dailyCards.length * 44
+                    Layout.maximumHeight: 16 + root.dailyCards.length * 44
                     columns: 7
                     columnSpacing: root.forecastColumnSpacing
                     rowSpacing: 0
@@ -344,9 +344,9 @@ PlasmoidItem {
                             Layout.minimumWidth: modelData.width
                             Layout.preferredWidth: modelData.width
                             Layout.maximumWidth: modelData.width
-                            Layout.minimumHeight: 48
-                            Layout.preferredHeight: 48
-                            Layout.fillHeight: true
+                            Layout.minimumHeight: 44
+                            Layout.preferredHeight: 44
+                            Layout.maximumHeight: 44
                             Layout.alignment: Qt.AlignVCenter
 
                             Text {
