@@ -6,7 +6,7 @@ ARCHIVE_REVISION="d644c4d3b333b3f94fdf15e51463640ac787d1db"
 ARCHIVE_URL="https://raw.githubusercontent.com/${REPO}/${ARCHIVE_REVISION}/NoWeather-0.1.2.tar.gz"
 
 # Pinned QML source containing the tall layout and expanded forecast.
-PATCH_REVISION="30bb509977f0a80f1a80f4a5861fca7a279a9d87"
+PATCH_REVISION="52380b6ef7cda12b6c518e335da566f9bcd5ca19"
 PATCH_URL="https://raw.githubusercontent.com/${REPO}/${PATCH_REVISION}/NoWeather-main-tall-enhanced.qml"
 PACKAGE_DIR="${HOME}/.local/share/plasma/plasmoids/com.noweather.plasmoid"
 PATCH_TARGET="${PACKAGE_DIR}/contents/ui/main.qml"
