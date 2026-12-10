@@ -2,10 +2,10 @@
 set -Eeuo pipefail
 
 REPO="Thijsbeertje/MediaTable"
-BRANCH="no-weather"
-ARCHIVE_URL="https://raw.githubusercontent.com/${REPO}/${BRANCH}/NoWeather-0.1.0.zip"
+ARCHIVE_REVISION="8689fdacdbcc43b6d7912825dff7df36b1a928ef"
+ARCHIVE_URL="https://raw.githubusercontent.com/${REPO}/${ARCHIVE_REVISION}/NoWeather-0.1.0.tar.gz"
 
-for command_name in curl unzip kpackagetool6; do
+for command_name in curl tar kpackagetool6; do
     if ! command -v "$command_name" >/dev/null 2>&1; then
         echo "ERROR: Required command not found: $command_name" >&2
         exit 1
@@ -17,10 +17,10 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 echo "Downloading No Weather..."
 curl --fail --location --silent --show-error --retry 3 \
-    "$ARCHIVE_URL" -o "$TMP_DIR/NoWeather.zip"
+    "$ARCHIVE_URL" -o "$TMP_DIR/NoWeather.tar.gz"
 
 echo "Extracting and installing the Plasma 6 widget..."
-unzip -q "$TMP_DIR/NoWeather.zip" -d "$TMP_DIR"
+tar --extract --gzip --file "$TMP_DIR/NoWeather.tar.gz" --directory "$TMP_DIR"
 
 PACKAGE_ROOT="$TMP_DIR/NoWeather"
 if [[ ! -f "$PACKAGE_ROOT/install.sh" ]]; then
@@ -29,3 +29,5 @@ if [[ ! -f "$PACKAGE_ROOT/install.sh" ]]; then
 fi
 
 bash "$PACKAGE_ROOT/install.sh"
+
+echo "No Weather installation finished."
