@@ -2,8 +2,8 @@
 set -Eeuo pipefail
 
 REPO="Thijsbeertje/MediaTable"
-ARCHIVE_REVISION="ee3400335b6bbd70dad53fcd610e2c727437c957"
-ARCHIVE_URL="https://raw.githubusercontent.com/${REPO}/${ARCHIVE_REVISION}/NoWeather-0.1.1.tar.gz"
+ARCHIVE_REVISION="d644c4d3b333b3f94fdf15e51463640ac787d1db"
+ARCHIVE_URL="https://raw.githubusercontent.com/${REPO}/${ARCHIVE_REVISION}/NoWeather-0.1.2.tar.gz"
 
 for command_name in curl tar kpackagetool6; do
     if ! command -v "$command_name" >/dev/null 2>&1; then
