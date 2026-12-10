@@ -220,25 +220,27 @@ PlasmoidItem {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 88
+                    Layout.preferredHeight: 60
+                    Layout.minimumHeight: 60
                     spacing: 0
                     Repeater {
                         model: root.hourlyCards
                         delegate: Item {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
+                            clip: true
                             Column {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                spacing: 4
-                                Text { text: modelData.time; color: "#81898D"; font.pixelSize: 9; anchors.horizontalCenter: parent.horizontalCenter }
+                                anchors.centerIn: parent
+                                spacing: 1
+                                Text { text: modelData.time; color: "#81898D"; font.pixelSize: 8; anchors.horizontalCenter: parent.horizontalCenter }
                                 WeatherGlyph {
-                                    width: 31
-                                    height: 31
+                                    width: 22
+                                    height: 22
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     weatherCode: modelData.code
                                 }
-                                Text { text: modelData.temperature; color: "#ECEDEB"; font.pixelSize: 12; font.weight: Font.Medium; anchors.horizontalCenter: parent.horizontalCenter }
-                                Text { text: modelData.precipitation >= 0 ? modelData.precipitation + "%" : ""; color: "#D71921"; font.family: "monospace"; font.pixelSize: 8; anchors.horizontalCenter: parent.horizontalCenter }
+                                Text { text: modelData.temperature; color: "#ECEDEB"; font.pixelSize: 10; font.weight: Font.Medium; anchors.horizontalCenter: parent.horizontalCenter }
+                                Text { text: modelData.precipitation >= 0 ? modelData.precipitation + "%" : ""; color: "#D71921"; font.family: "monospace"; font.pixelSize: 7; anchors.horizontalCenter: parent.horizontalCenter }
                             }
                         }
                     }
