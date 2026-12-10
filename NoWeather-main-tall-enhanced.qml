@@ -21,15 +21,11 @@ PlasmoidItem {
     property var dailyCards: []
     property var dailyGridCells: []
 
-    // Shared column metrics used by the single seven-day GridLayout.
+    // One preferred width for every forecast column: GridLayout distributes
+    // available space evenly across all seven tracks.
     readonly property int forecastColumnSpacing: 5
-    readonly property int forecastDayWidth: 35
-    readonly property int forecastIconWidth: 22
-    readonly property int forecastDescriptionWidth: 55
-    readonly property int forecastRainWidth: 36
-    readonly property int forecastWindWidth: 50
-    readonly property int forecastHighWidth: 36
-    readonly property int forecastLowWidth: 36
+    readonly property int forecastCellPreferredWidth: 40
+    readonly property int forecastIconSize: 18
 
     property string resolvedLocation: ""
     property string lastUpdated: ""
@@ -269,15 +265,17 @@ PlasmoidItem {
                 GridLayout {
                     id: dailyForecastGrid
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 16 + root.dailyCards.length * 40
-                    Layout.minimumHeight: 16 + root.dailyCards.length * 40
+                    Layout.preferredHeight: 16 + root.dailyCards.length * 44
+                    Layout.minimumHeight: 16 + root.dailyCards.length * 44
                     columns: 7
                     columnSpacing: root.forecastColumnSpacing
                     rowSpacing: 0
 
-                    // This title spans the first three columns (day, icon, description).
+                    // First three equal tracks are reserved for day, icon and condition.
                     Text {
                         Layout.columnSpan: 3
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: root.forecastCellPreferredWidth * 3 + root.forecastColumnSpacing * 2
                         Layout.preferredHeight: 16
                         Layout.alignment: Qt.AlignVCenter
                         text: "7 DAY OUTLOOK"
@@ -288,50 +286,46 @@ PlasmoidItem {
                         font.letterSpacing: 1.0
                     }
                     Text {
-                        Layout.minimumWidth: root.forecastRainWidth
-                        Layout.preferredWidth: root.forecastRainWidth
-                        Layout.maximumWidth: root.forecastRainWidth
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: root.forecastCellPreferredWidth
                         Layout.preferredHeight: 16
                         text: "RAIN"
                         color: "#7FAFC5"
                         font.family: "monospace"
-                        font.pixelSize: 8
+                        font.pixelSize: 9
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
                     Text {
-                        Layout.minimumWidth: root.forecastWindWidth
-                        Layout.preferredWidth: root.forecastWindWidth
-                        Layout.maximumWidth: root.forecastWindWidth
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: root.forecastCellPreferredWidth
                         Layout.preferredHeight: 16
                         text: "WIND"
                         color: "#8A9296"
                         font.family: "monospace"
-                        font.pixelSize: 8
+                        font.pixelSize: 9
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
                     Text {
-                        Layout.minimumWidth: root.forecastHighWidth
-                        Layout.preferredWidth: root.forecastHighWidth
-                        Layout.maximumWidth: root.forecastHighWidth
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: root.forecastCellPreferredWidth
                         Layout.preferredHeight: 16
                         text: "HIGH"
                         color: "#8A9296"
                         font.family: "monospace"
-                        font.pixelSize: 8
+                        font.pixelSize: 9
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
                     Text {
-                        Layout.minimumWidth: root.forecastLowWidth
-                        Layout.preferredWidth: root.forecastLowWidth
-                        Layout.maximumWidth: root.forecastLowWidth
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: root.forecastCellPreferredWidth
                         Layout.preferredHeight: 16
                         text: "LOW"
                         color: "#8A9296"
                         font.family: "monospace"
-                        font.pixelSize: 8
+                        font.pixelSize: 9
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
@@ -339,12 +333,11 @@ PlasmoidItem {
                     Repeater {
                         model: root.dailyGridCells
                         delegate: Item {
-                            Layout.minimumWidth: modelData.width
-                            Layout.preferredWidth: modelData.width
-                            Layout.maximumWidth: modelData.width
-                            Layout.minimumHeight: 40
-                            Layout.preferredHeight: 40
-                            Layout.maximumHeight: 40
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: root.forecastCellPreferredWidth
+                            Layout.minimumHeight: 44
+                            Layout.preferredHeight: 44
+                            Layout.maximumHeight: 44
                             Layout.alignment: Qt.AlignVCenter
 
                             Text {
@@ -355,15 +348,15 @@ PlasmoidItem {
                                 font.family: modelData.monospace ? "monospace" : "sans-serif"
                                 font.pixelSize: modelData.fontSize
                                 font.weight: modelData.bold ? Font.DemiBold : Font.Normal
-                                horizontalAlignment: modelData.centered ? Text.AlignHCenter : Text.AlignLeft
+                                horizontalAlignment: Text.AlignHCenter
                                 verticalAlignment: Text.AlignVCenter
                                 elide: Text.ElideRight
                             }
                             WeatherGlyph {
                                 visible: modelData.kind === "icon"
                                 anchors.centerIn: parent
-                                width: root.forecastIconWidth
-                                height: root.forecastIconWidth
+                                width: root.forecastIconSize
+                                height: root.forecastIconSize
                                 weatherCode: modelData.code
                             }
                         }
@@ -375,7 +368,7 @@ PlasmoidItem {
                         visible: root.dailyCards.length === 0 && !root.loading && root.locationQuery.length > 0
                         text: root.errorMessage || "Daily forecast unavailable"
                         color: "#90979A"
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                     }
                 }
 
@@ -566,13 +559,13 @@ PlasmoidItem {
         for (let i = 0; i < days.length; ++i) {
             const day = days[i];
             cells.push(
-                { kind: "day", text: day.day, width: forecastDayWidth, color: "#A3AAAD", fontSize: 10, monospace: true, bold: true, centered: false },
-                { kind: "icon", code: day.code, width: forecastIconWidth, text: "", color: "transparent", fontSize: 1, monospace: false, bold: false, centered: true },
-                { kind: "description", text: weatherDescription(day.code), width: forecastDescriptionWidth, color: "#81898D", fontSize: 10, monospace: false, centered: false },
-                { kind: "rain", text: day.rain >= 0 ? day.rain + "%" : "—", width: forecastRainWidth, color: "#7FAFC5", fontSize: 10, monospace: true, centered: true },
-                { kind: "wind", text: day.wind >= 0 ? day.wind + " " + windSuffix : "—", width: forecastWindWidth, color: "#9AA3A6", fontSize: 9, monospace: false, centered: true },
-                { kind: "high", text: day.high, width: forecastHighWidth, color: "#ECEDEB", fontSize: 10, monospace: true, bold: true, centered: true },
-                { kind: "low", text: day.low, width: forecastLowWidth, color: "#777F83", fontSize: 10, monospace: true, centered: true }
+                { kind: "day", text: day.day, color: "#A3AAAD", fontSize: 11, monospace: true, bold: true },
+                { kind: "icon", code: day.code, color: "transparent", fontSize: 1 },
+                { kind: "description", text: weatherDescription(day.code), color: "#A0A7AA", fontSize: 10, monospace: false },
+                { kind: "rain", text: day.rain >= 0 ? day.rain + "%" : "—", color: "#7FAFC5", fontSize: 11, monospace: true },
+                { kind: "wind", text: day.wind >= 0 ? day.wind + " " + windSuffix : "—", color: "#A6ADB0", fontSize: 9, monospace: false },
+                { kind: "high", text: day.high, color: "#ECEDEB", fontSize: 11, monospace: true, bold: true },
+                { kind: "low", text: day.low, color: "#929A9E", fontSize: 11, monospace: true }
             );
         }
         dailyGridCells = cells;
