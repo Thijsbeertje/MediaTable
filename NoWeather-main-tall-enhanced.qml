@@ -260,7 +260,9 @@ PlasmoidItem {
                     spacing: 5
 
                     Text {
+                        Layout.minimumWidth: 122
                         Layout.preferredWidth: 122
+                        Layout.maximumWidth: 122
                         text: "7 DAY OUTLOOK"
                         color: "#8A9296"
                         font.family: "monospace"
@@ -269,7 +271,9 @@ PlasmoidItem {
                         font.letterSpacing: 1.0
                     }
                     Text {
+                        Layout.minimumWidth: 36
                         Layout.preferredWidth: 36
+                        Layout.maximumWidth: 36
                         text: "RAIN"
                         color: "#7FAFC5"
                         font.family: "monospace"
@@ -277,7 +281,9 @@ PlasmoidItem {
                         horizontalAlignment: Text.AlignHCenter
                     }
                     Text {
+                        Layout.minimumWidth: 50
                         Layout.preferredWidth: 50
+                        Layout.maximumWidth: 50
                         text: "WIND"
                         color: "#8A9296"
                         font.family: "monospace"
@@ -285,7 +291,9 @@ PlasmoidItem {
                         horizontalAlignment: Text.AlignHCenter
                     }
                     Text {
+                        Layout.minimumWidth: 36
                         Layout.preferredWidth: 36
+                        Layout.maximumWidth: 36
                         text: "HIGH"
                         color: "#8A9296"
                         font.family: "monospace"
@@ -293,7 +301,9 @@ PlasmoidItem {
                         horizontalAlignment: Text.AlignHCenter
                     }
                     Text {
+                        Layout.minimumWidth: 36
                         Layout.preferredWidth: 36
+                        Layout.maximumWidth: 36
                         text: "LOW"
                         color: "#8A9298"
                         font.family: "monospace"
@@ -322,7 +332,9 @@ PlasmoidItem {
                                 spacing: 5
 
                                 Text {
-                                    Layout.preferredWidth: 35
+                                    Layout.minimumWidth: 35
+Layout.preferredWidth: 35
+Layout.maximumWidth: 35
                                     Layout.alignment: Qt.AlignVCenter
                                     text: modelData.day
                                     color: "#A3AAAD"
@@ -331,13 +343,17 @@ PlasmoidItem {
                                     font.weight: Font.DemiBold
                                 }
                                 WeatherGlyph {
-                                    Layout.preferredWidth: 22
+                                    Layout.minimumWidth: 22
+Layout.preferredWidth: 22
+Layout.maximumWidth: 22
                                     Layout.preferredHeight: 22
                                     Layout.alignment: Qt.AlignVCenter
                                     weatherCode: modelData.code
                                 }
                                 Text {
-                                    Layout.preferredWidth: 55
+                                    Layout.minimumWidth: 55
+Layout.preferredWidth: 55
+Layout.maximumWidth: 55
                                     Layout.maximumWidth: 55
                                     Layout.alignment: Qt.AlignVCenter
                                     text: root.weatherDescription(modelData.code)
@@ -346,7 +362,9 @@ PlasmoidItem {
                                     elide: Text.ElideRight
                                 }
                                 Text {
-                                    Layout.preferredWidth: 36
+                                    Layout.minimumWidth: 36
+Layout.preferredWidth: 36
+Layout.maximumWidth: 36
                                     Layout.alignment: Qt.AlignVCenter
                                     text: modelData.rain >= 0 ? modelData.rain + "%" : "—"
                                     color: "#7FAFC5"
@@ -356,7 +374,9 @@ PlasmoidItem {
                                     verticalAlignment: Text.AlignVCenter
                                 }
                                 Text {
-                                    Layout.preferredWidth: 50
+                                    Layout.minimumWidth: 50
+Layout.preferredWidth: 50
+Layout.maximumWidth: 50
                                     Layout.alignment: Qt.AlignVCenter
                                     text: modelData.wind >= 0 ? modelData.wind + " " + root.windSuffix : "—"
                                     color: "#9AA3A6"
@@ -365,7 +385,9 @@ PlasmoidItem {
                                     verticalAlignment: Text.AlignVCenter
                                 }
                                 Text {
-                                    Layout.preferredWidth: 36
+                                    Layout.minimumWidth: 36
+Layout.preferredWidth: 36
+Layout.maximumWidth: 36
                                     Layout.alignment: Qt.AlignVCenter
                                     text: modelData.high
                                     color: "#ECEDEB"
@@ -375,7 +397,9 @@ PlasmoidItem {
                                     verticalAlignment: Text.AlignVCenter
                                 }
                                 Text {
-                                    Layout.preferredWidth: 36
+                                    Layout.minimumWidth: 36
+Layout.preferredWidth: 36
+Layout.maximumWidth: 36
                                     Layout.alignment: Qt.AlignVCenter
                                     text: modelData.low
                                     color: "#777F83"
