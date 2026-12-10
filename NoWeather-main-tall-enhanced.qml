@@ -258,8 +258,9 @@ PlasmoidItem {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 16
                     spacing: 5
+
                     Text {
-                        Layout.preferredWidth: 132
+                        Layout.preferredWidth: 122
                         text: "7 DAY OUTLOOK"
                         color: "#8A9296"
                         font.family: "monospace"
@@ -268,51 +269,52 @@ PlasmoidItem {
                         font.letterSpacing: 1.0
                     }
                     Text {
-                        Layout.preferredWidth: 28
+                        Layout.preferredWidth: 36
                         text: "RAIN"
                         color: "#7FAFC5"
                         font.family: "monospace"
                         font.pixelSize: 8
-                        horizontalAlignment: Text.AlignRight
+                        horizontalAlignment: Text.AlignHCenter
                     }
                     Text {
-                        Layout.preferredWidth: 42
+                        Layout.preferredWidth: 50
                         text: "WIND"
                         color: "#8A9296"
                         font.family: "monospace"
                         font.pixelSize: 8
-                        horizontalAlignment: Text.AlignRight
+                        horizontalAlignment: Text.AlignHCenter
                     }
                     Text {
-                        Layout.preferredWidth: 30
+                        Layout.preferredWidth: 36
                         text: "HIGH"
                         color: "#8A9296"
                         font.family: "monospace"
                         font.pixelSize: 8
-                        horizontalAlignment: Text.AlignRight
+                        horizontalAlignment: Text.AlignHCenter
                     }
                     Text {
-                        Layout.preferredWidth: 30
+                        Layout.preferredWidth: 36
                         text: "LOW"
-                        color: "#8A9296"
+                        color: "#8A9298"
                         font.family: "monospace"
                         font.pixelSize: 8
-                        horizontalAlignment: Text.AlignRight
+                        horizontalAlignment: Text.AlignHCenter
                     }
                 }
 
                 ColumnLayout {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 7 * 38
-                    Layout.minimumHeight: 7 * 38
+                    Layout.preferredHeight: 7 * 40
+                    Layout.minimumHeight: 7 * 40
                     spacing: 0
+
                     Repeater {
                         model: root.dailyCards
                         delegate: Item {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 38
-                            Layout.minimumHeight: 38
-                            Layout.maximumHeight: 38
+                            Layout.preferredHeight: 40
+                            Layout.minimumHeight: 40
+                            Layout.maximumHeight: 40
 
                             RowLayout {
                                 anchors.fill: parent
@@ -335,47 +337,51 @@ PlasmoidItem {
                                     weatherCode: modelData.code
                                 }
                                 Text {
-                                    Layout.preferredWidth: 65
-                                    Layout.maximumWidth: 65
+                                    Layout.preferredWidth: 55
+                                    Layout.maximumWidth: 55
                                     Layout.alignment: Qt.AlignVCenter
                                     text: root.weatherDescription(modelData.code)
                                     color: "#81898D"
-                                    font.pixelSize: 9
+                                    font.pixelSize: 10
                                     elide: Text.ElideRight
                                 }
                                 Text {
-                                    Layout.preferredWidth: 28
+                                    Layout.preferredWidth: 36
                                     Layout.alignment: Qt.AlignVCenter
                                     text: modelData.rain >= 0 ? modelData.rain + "%" : "—"
                                     color: "#7FAFC5"
                                     font.family: "monospace"
-                                    font.pixelSize: 9
-                                    horizontalAlignment: Text.AlignRight
+                                    font.pixelSize: 10
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
                                 }
                                 Text {
-                                    Layout.preferredWidth: 42
+                                    Layout.preferredWidth: 50
                                     Layout.alignment: Qt.AlignVCenter
                                     text: modelData.wind >= 0 ? modelData.wind + " " + root.windSuffix : "—"
                                     color: "#9AA3A6"
-                                    font.pixelSize: 8
-                                    horizontalAlignment: Text.AlignRight
+                                    font.pixelSize: 9
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
                                 }
                                 Text {
-                                    Layout.preferredWidth: 30
+                                    Layout.preferredWidth: 36
                                     Layout.alignment: Qt.AlignVCenter
                                     text: modelData.high
                                     color: "#ECEDEB"
                                     font.pixelSize: 10
                                     font.weight: Font.DemiBold
-                                    horizontalAlignment: Text.AlignRight
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
                                 }
                                 Text {
-                                    Layout.preferredWidth: 30
+                                    Layout.preferredWidth: 36
                                     Layout.alignment: Qt.AlignVCenter
                                     text: modelData.low
                                     color: "#777F83"
                                     font.pixelSize: 10
-                                    horizontalAlignment: Text.AlignRight
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
                                 }
                             }
 
@@ -389,6 +395,7 @@ PlasmoidItem {
                             }
                         }
                     }
+
                     Text {
                         visible: root.dailyCards.length === 0 && !root.loading && root.locationQuery.length > 0
                         text: root.errorMessage || "Daily forecast unavailable"
