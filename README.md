@@ -1,13 +1,13 @@
 # No Weather
 
-A standalone, native KDE Plasma 6 weather Plasmoid (version 0.1.1).
+A standalone, native KDE Plasma 6 weather Plasmoid (version 0.1.2).
 
 ## One-command install
 
 Open Konsole and paste:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Thijsbeertje/MediaTable/3a9b03f95270b7e86576e45a3c9b528d20b64260/install-online.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Thijsbeertje/MediaTable/f8853a232623bcdc99fe32cab9838a5631bd1e16/install-online.sh | bash
 ```
 
 The installer downloads the packaged widget, installs or upgrades it with `kpackagetool6`, and refreshes the Plasma service cache.
