@@ -30,7 +30,7 @@ toolbox run --container "$CONTAINER" -- sudo dnf install -y \
   layer-shell-qt layer-shell-qt-devel
 
 echo "Stopping any running MediaTable before updating..."
-toolbox run --container "$CONTAINER" -- pkill -x kde-media-flyout-overlay 2>/dev/null || true
+toolbox run --container "$CONTAINER" -- pkill -f "[k]de-media-flyout-overlay" 2>/dev/null || true
 
 echo "Building MediaTable..."
 toolbox run --container "$CONTAINER" -- cmake \
